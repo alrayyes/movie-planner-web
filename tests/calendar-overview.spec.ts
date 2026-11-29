@@ -1084,10 +1084,12 @@ test.describe("calendar overview", () => {
   test("a date typed while a re-read is in flight is not overwritten", async ({ page }) => {
     const server = mockCaldavServer(page, CREDENTIALS["caldav-url"], [DUNE]);
     await connect(page);
+    // The first load has to be over, or its answer passes for the Filter's below.
+    await expect(page.locator("tbody tr")).toHaveCount(1);
     await openFilters(page);
     await page.locator("#overview-from").fill("2020-01-01");
-    // The one row is on screen already, so wait for the Filter's own answer. Left
-    // in flight, it can be the request held below instead of the re-read.
+    // The row stays on screen through a filter, so wait for the Filter's own answer.
+    // Left in flight, it can be the request held below instead of the re-read.
     const filtered = page.waitForResponse((response) => response.request().method() === "REPORT");
     await page.getByRole("button", { name: "Filter", exact: true }).click();
     await (await filtered).finished();
