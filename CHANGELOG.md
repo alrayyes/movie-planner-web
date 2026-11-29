@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.35.6](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.5...movie-planner-web-v1.35.6) (2026-11-29)
+
+
+### Bug Fixes
+
+* **overview:** keep a date typed while a re-read is in flight ([1c947dd](https://github.com/alrayyes/movie-planner-web/commit/1c947dd57cadad9ba23e08b089d629813a4244cf)), closes [#1005](https://github.com/alrayyes/movie-planner-web/issues/1005)
+* **overview:** release the auto-filled range before a re-read ([94ce7f9](https://github.com/alrayyes/movie-planner-web/commit/94ce7f9a0f8bd19195f4382c8876ebf01f4b3483))
+* **overview:** release the auto-filled range before a re-read ([5711db1](https://github.com/alrayyes/movie-planner-web/commit/5711db1e0dfe5f1ecd1af9f003217ff5e8354d6c)), closes [#1005](https://github.com/alrayyes/movie-planner-web/issues/1005)
+
 ## [1.35.5](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.4...movie-planner-web-v1.35.5) (2026-11-29)
 
 
