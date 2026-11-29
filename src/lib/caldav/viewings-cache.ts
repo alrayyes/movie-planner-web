@@ -109,7 +109,10 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
       const existing = await result<ViewingRecord | undefined>(store.get([account, viewing.uid]));
       // A new viewing goes after everything the server listed.
       const seq = existing?.seq ?? Date.now();
-      store.put({ account, uid: viewing.uid, seq, viewing } satisfies ViewingRecord);
+      // A caller's viewing can hold Svelte state, whose Proxies IndexedDB can't
+      // clone. A viewing is JSON-shaped, so a round trip leaves plain data.
+      const plain: LoggedViewing = JSON.parse(JSON.stringify(viewing));
+      store.put({ account, uid: plain.uid, seq, viewing: plain } satisfies ViewingRecord);
       await done(tx);
     } finally {
       db.close();

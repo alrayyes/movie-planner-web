@@ -152,6 +152,16 @@ describe("IndexedDbViewingsCacheStore", () => {
     expect(await rawViewings()).toEqual([]);
   });
 
+  // A UI framework's reactive state is a Proxy, which IndexedDB refuses to clone.
+  test("upsert stores a viewing holding a Proxy as plain data", async () => {
+    await store.replaceAll("a", []);
+    const geo = new Proxy({ lat: 52.3842, lon: 4.9009 }, {});
+
+    await store.upsert("a", { ...viewing("one"), geo });
+
+    expect((await store.load("a"))?.viewings[0]?.geo).toEqual({ lat: 52.3842, lon: 4.9009 });
+  });
+
   test("upsert replaces an existing viewing in place, keeping its position", async () => {
     await store.replaceAll("a", [viewing("one"), viewing("two"), viewing("three")]);
     await store.upsert("a", viewing("two", "Renamed"));
