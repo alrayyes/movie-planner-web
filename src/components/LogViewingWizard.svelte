@@ -370,6 +370,9 @@ function showOmdbPicker(candidates: OmdbCandidate[]) {
 	// write to its own viewing, but must leave the new session alone.
 	const pickerSession = session;
 	const viewing = loggedViewing;
+	// #1029: "Continue without metadata" also overrules a pick still looking up.
+	// Escape and the backdrop don't, so that pick is still written.
+	let declined = false;
 	pickerArea.replaceChildren(
 		buildOmdbPicker(
 			candidates,
@@ -382,7 +385,7 @@ function showOmdbPicker(candidates: OmdbCandidate[]) {
 					);
 					if (metadata) {
 						const tmdbFields = await enrichWithTmdb(activeCredentials.tmdbApiKey, metadata.imdbId);
-						if (viewing) {
+						if (viewing && !declined) {
 							await updateViewing(caldavConfig(), viewing.uid, {
 								...viewing,
 								...metadata,
@@ -402,7 +405,10 @@ function showOmdbPicker(candidates: OmdbCandidate[]) {
 							: "Logged, but the match wasn't attached.";
 				}
 			},
-			() => dialogEl?.close(),
+			() => {
+				declined = true;
+				dialogEl?.close();
+			},
 		),
 	);
 	// The button that was focused is gone; move focus to the picker.
