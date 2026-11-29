@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.13](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.12...movie-planner-web-v1.35.13) (2026-11-29)
+
+
+### Bug Fixes
+
+* select an added medium or venue before its save finishes ([d969360](https://github.com/alrayyes/movie-planner-web/commit/d9693608678bb3dfec48124857cdc10d5d3329f5))
+
 ## [1.35.12](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.11...movie-planner-web-v1.35.12) (2026-11-29)
 
 
