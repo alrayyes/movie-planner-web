@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.35.10](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.9...movie-planner-web-v1.35.10) (2026-11-29)
+
+
+### Bug Fixes
+
+* drop a pending match on "Continue without metadata" ([8bd26ee](https://github.com/alrayyes/movie-planner-web/commit/8bd26ee301295c662fa2a8d47a37e4963a7e3048))
+* leave a reopened wizard alone when an old match finishes ([6ea2ca7](https://github.com/alrayyes/movie-planner-web/commit/6ea2ca73d691ef2c1651cc4946f56b090bfa3893))
+* leave a reopened wizard alone when an old match finishes ([78e1088](https://github.com/alrayyes/movie-planner-web/commit/78e10884b13276188393023786fef8252e6c2909))
+
 ## [1.35.9](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.8...movie-planner-web-v1.35.9) (2026-11-29)
 
 
