@@ -123,7 +123,7 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
     return flight;
   }
 
-  // What a page waiting on a refresh hears: the outcome of the latest request,
+  // What a page waiting on a load or a refresh hears: the outcome of the latest request,
   // success or failure, even when that isn't the one it started with.
   function latestOutcome(
     key: string,
@@ -156,13 +156,17 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
         }
       }
 
+      const key = keyOf(config, account);
+      const latest = latestOutcome(key, fetchShared(config, account, calledAt));
       if (!cached) {
-        return withSignal(fetchShared(config, account, calledAt).request, options.signal);
+        return withSignal(
+          latest.then(({ viewings }) => viewings),
+          options.signal,
+        );
       }
 
       const stale = cached.viewings;
-      const key = keyOf(config, account);
-      latestOutcome(key, fetchShared(config, account, calledAt)).then(
+      latest.then(
         ({ viewings, epoch }) => {
           // A local write since the request went out makes the answer stale.
           if (options.signal?.aborted || deps.writeEpoch(key) !== epoch) return;
