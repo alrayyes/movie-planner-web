@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { boundedFetch, readBoundedText } from "./bounded-fetch";
+import { boundedFetch, REQUEST_TIMEOUT_MS, readBoundedText } from "./bounded-fetch";
 import { CaldavRequestTimeoutError, CaldavResponseTooLargeError } from "./errors";
 
 let originalFetch: typeof fetch;
@@ -158,5 +158,56 @@ describe("readBoundedText", () => {
       },
     });
     expect(await readBoundedText(new Response(stream), 100)).toBe("abcdefghi");
+  });
+
+  test("fails with a timeout, and cancels the stream, when the body stalls", async () => {
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("abc"));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const response = new Response(stream);
+
+    const error = await readBoundedText(response, 100, 10).catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(CaldavRequestTimeoutError);
+    expect(error).toHaveProperty(
+      "message",
+      "the CalDAV server stopped sending its response for 10ms",
+    );
+    expect(cancelled).toBe(true);
+    expect(response.body?.locked).toBe(false);
+  });
+
+  test("reads a body that takes longer than the limit in total but never stalls that long", async () => {
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        await new Promise((r) => setTimeout(r, 20));
+        controller.enqueue(new TextEncoder().encode("a"));
+        if (++sent === 5) controller.close();
+      },
+    });
+
+    expect(await readBoundedText(new Response(stream), 100, 80)).toBe("aaaaa");
+  });
+
+  test("gives each read the same limit as a request unless told otherwise", async () => {
+    const original = globalThis.setTimeout;
+    const delays: unknown[] = [];
+    globalThis.setTimeout = ((fn: () => void, ms?: number) => {
+      delays.push(ms);
+      return original(fn, ms);
+    }) as unknown as typeof setTimeout;
+    try {
+      await readBoundedText(new Response("hello"));
+    } finally {
+      globalThis.setTimeout = original;
+    }
+
+    expect(delays).toContain(REQUEST_TIMEOUT_MS);
   });
 });
