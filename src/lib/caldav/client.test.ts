@@ -616,13 +616,55 @@ describe("request details", () => {
     expect(error.message).toBe("saving event failed: the CalDAV server responded 403 Nope");
   });
 
-  test("updateViewing carries nothing extra forward when the read fails", async () => {
-    const calls = recordFetch(({ init }) =>
-      init.method === "GET" ? new Response("", { status: 500 }) : new Response("", { status: 204 }),
+  test("updateViewing writes nothing, and says to try again, when the read fails", async () => {
+    const calls = recordFetch(
+      () => new Response("", { status: 429, statusText: "Busy", headers: { "Retry-After": "7" } }),
+    );
+    const error = await updateViewing(CONFIG, "uid-1", VIEWING).catch((e) => e);
+
+    expect(calls.map((c) => c.init.method)).toEqual(["GET"]);
+    // The class and status stay, so a bulk import still waits and retries.
+    expect(error).toBeInstanceOf(CaldavRequestFailedError);
+    expect(error.status).toBe(429);
+    expect(error.retryAfterMs).toBe(7000);
+    expect(error.message).toBe(
+      "Your change wasn't saved, so try again. Reading the event first failed: getting event failed: the CalDAV server responded 429 Busy",
+    );
+  });
+
+  test("updateViewing writes nothing when the read never gets an answer", async () => {
+    const offline = new TypeError("Failed to fetch");
+    const calls = recordFetch(() => {
+      throw offline;
+    });
+    const error = await updateViewing(CONFIG, "uid-1", VIEWING).catch((e) => e);
+
+    expect(calls).toHaveLength(1);
+    expect(error.message).toBe(
+      "Your change wasn't saved, so try again. Reading the event first failed: Failed to fetch",
+    );
+    expect(error.cause).toBe(offline);
+  });
+
+  test("updateViewing still writes an event that doesn't exist yet", async () => {
+    const calls = recordFetch(
+      ({ init }) => new Response(null, { status: init.method === "GET" ? 404 : 204 }),
     );
     await updateViewing(CONFIG, "uid-1", VIEWING);
+
+    expect(calls.map((c) => c.init.method)).toEqual(["GET", "PUT"]);
     expect(String(calls[1]?.init.body)).not.toContain("Stryker");
-    expect(String(calls[1]?.init.body)).toContain("SUMMARY:Dune");
+  });
+
+  test("updateViewing keeps the other properties of an event it can't parse", async () => {
+    const calls = recordFetch(({ init }) =>
+      init.method === "GET"
+        ? new Response("BEGIN:VEVENT\r\nX-FUTURE:12\r\nEND:VEVENT\r\n")
+        : new Response(null, { status: 204 }),
+    );
+    await updateViewing(CONFIG, "uid-1", VIEWING);
+
+    expect(String(calls[1]?.init.body)).toContain("X-FUTURE:12");
   });
 
   test("deleteViewing sends credentials and names its action in a failure", async () => {

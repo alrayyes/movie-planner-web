@@ -35,7 +35,71 @@ async function connect(page: Page, omdbApiKey?: string, omdbPaused = false) {
   return server;
 }
 
+async function mockOmdbChoice(page: Page) {
+  await page.route("https://www.omdbapi.com/**", async (route: Route) => {
+    const url = new URL(route.request().url());
+    const body = url.searchParams.get("i")
+      ? {
+          Response: "True",
+          Director: "David Lynch",
+          imdbID: "tt0087182",
+          Ratings: [],
+        }
+      : url.searchParams.get("s")
+        ? {
+            Response: "True",
+            Search: [
+              { Title: "Dune", Year: "1984", imdbID: "tt0087182", Poster: "N/A" },
+              { Title: "Dune", Year: "2021", imdbID: "tt1160419", Poster: "N/A" },
+            ],
+          }
+        : { Response: "False", Error: "Movie not found!" };
+    await route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify(body),
+    });
+  });
+}
+
+// #1019: the update that attaches a picked match reads the event first.
+async function failEventReads(page: Page) {
+  const events = `${CREDENTIALS["caldav-url"]}**`;
+  await page.route(events, async (route) => {
+    if (route.request().method() !== "GET") return route.fallback();
+    await route.fulfill({ status: 500, body: "" });
+  });
+  return () => page.unroute(events);
+}
+
+const NOT_ATTACHED =
+  "Logged, but the match wasn't attached. Your change wasn't saved, so try again.";
+
 test.describe("manual log form", () => {
+  test("says the viewing was logged when attaching the picked match fails, and can retry", async ({
+    page,
+  }) => {
+    const server = await connect(page, "test-omdb-key");
+    await mockOmdbChoice(page);
+    await page.locator("#log-title").fill("Dune");
+    await page.locator("#log-date").fill("2026-02-01");
+    await page.getByRole("button", { name: "Log viewing" }).click();
+    const picker = page.getByLabel("Choose the matching title");
+    await expect(picker).toBeVisible();
+    const restore = await failEventReads(page);
+
+    await picker.getByRole("button", { name: "Dune (1984)" }).click();
+
+    await expect(page.getByRole("alert")).toContainText(NOT_ATTACHED);
+    expect(server.updates).toHaveLength(0);
+    await restore();
+    await picker.getByRole("button", { name: "Dune (1984)" }).click();
+    await expect(page.getByRole("status")).toHaveText("Logged and matched.");
+    await expect(picker).toHaveCount(0);
+    expect(server.updates).toHaveLength(1);
+    expect(server.creates).toHaveLength(1);
+  });
+
   test("submits and creates the resulting CalDAV event", async ({ page }) => {
     const server = await connect(page);
 
@@ -697,30 +761,7 @@ test.describe("log a viewing wizard (header button)", () => {
     page,
   }) => {
     const server = await connectOnCurrentPage(page, "test-omdb-key");
-    await page.route("https://www.omdbapi.com/**", async (route: Route) => {
-      const url = new URL(route.request().url());
-      const body = url.searchParams.get("i")
-        ? {
-            Response: "True",
-            Director: "David Lynch",
-            imdbID: "tt0087182",
-            Ratings: [],
-          }
-        : url.searchParams.get("s")
-          ? {
-              Response: "True",
-              Search: [
-                { Title: "Dune", Year: "1984", imdbID: "tt0087182", Poster: "N/A" },
-                { Title: "Dune", Year: "2021", imdbID: "tt1160419", Poster: "N/A" },
-              ],
-            }
-          : { Response: "False", Error: "Movie not found!" };
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(body),
-      });
-    });
+    await mockOmdbChoice(page);
     await page.getByRole("button", { name: "Log a viewing" }).click();
     const dialog = page.getByRole("dialog", { name: "Log a viewing" });
     await page.locator("#wizard-title").fill("Dune");
@@ -749,6 +790,34 @@ test.describe("log a viewing wizard (header button)", () => {
     expect(server.updates[0]?.title).toBe("Dune");
     expect(server.updates[0]?.medium).toBe("Cinema");
     expect(server.updates[0]?.start).toBeTruthy();
+    expect(server.creates).toHaveLength(1);
+  });
+
+  test("stays open and says so when attaching the picked match fails, and can retry", async ({
+    page,
+  }) => {
+    const server = await connectOnCurrentPage(page, "test-omdb-key");
+    await mockOmdbChoice(page);
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.locator("#wizard-title").fill("Dune");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await page.locator("#wizard-date").fill("2026-02-01");
+    await dialog.getByRole("button", { name: "Log viewing" }).click();
+    const picker = dialog.getByLabel("Choose the matching title");
+    await expect(picker).toBeVisible();
+    const restore = await failEventReads(page);
+
+    await picker.getByRole("button", { name: "Dune (1984)" }).click();
+
+    await expect(dialog.getByRole("alert")).toContainText(NOT_ATTACHED);
+    const scan = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    expect(scan.violations).toEqual([]);
+    expect(server.updates).toHaveLength(0);
+    await restore();
+    await picker.getByRole("button", { name: "Dune (1984)" }).click();
+    await expect(dialog).toBeHidden();
+    await expect.poll(() => server.updates.length).toBe(1);
     expect(server.creates).toHaveLength(1);
   });
 

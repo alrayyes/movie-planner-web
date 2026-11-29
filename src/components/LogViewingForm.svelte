@@ -264,11 +264,14 @@ function showOmdbPicker(viewing: LoggedViewing, candidates: OmdbCandidate[]) {
 						});
 					}
 					status = "Logged and matched.";
-				} catch (error) {
-					formError =
-						error instanceof Error ? error.message : "Failed to attach the selected match.";
-				} finally {
 					pickerArea?.replaceChildren();
+				} catch (error) {
+					// #1019: the viewing is already logged, so say so and keep the
+					// picker up for a retry.
+					formError =
+						error instanceof Error
+							? `Logged, but the match wasn't attached. ${error.message}`
+							: "Logged, but the match wasn't attached.";
 				}
 			},
 			() => pickerArea?.replaceChildren(),

@@ -180,31 +180,43 @@ export async function createViewing(
   return created;
 }
 
-// #294: reads the existing raw VEVENT first (best-effort — a fetch or
-// parse failure here just means nothing extra to carry forward, not a
-// blocked save) so any property this app doesn't itself read or write
-// (X-CITY/X-COUNTRY, X-ROW/X-SEAT, or a future movie-planner extension)
-// survives being edited through this app instead of silently vanishing
-// the moment the PUT below regenerates the whole VEVENT body. #349: the
-// same read also gives the activity log its "before" state for free —
-// no second fetch just to compute a diff.
+async function readBeforeEdit(config: CaldavConfig, uid: string): Promise<string | null> {
+  try {
+    return await fetchRawViewing(config, uid);
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    const message = `Your change wasn't saved, so try again. Reading the event first failed: ${reason}`;
+    // The same class and status, so retryWhenBusy still sees a 423 or 429.
+    if (error instanceof CaldavRequestFailedError) {
+      throw new CaldavRequestFailedError(message, error.status, error.retryAfterMs);
+    }
+    throw new Error(message, { cause: error });
+  }
+}
+
+// #294: reads the existing raw VEVENT first so any property this app doesn't
+// itself read or write (a future movie-planner extension, say) survives being
+// edited here, instead of vanishing the moment the PUT below regenerates the
+// whole VEVENT body. #349: the same read gives the activity log its "before"
+// state.
+// #1019: a read that fails stops the save, because writing without it would
+// drop those properties. A missing event (null) has none to lose.
 export async function updateViewing(
   config: CaldavConfig,
   uid: string,
   viewing: NewViewing,
 ): Promise<LoggedViewing> {
   validateCaldavConfig(config);
+  const raw = await readBeforeEdit(config, uid);
   let extraLines: string[] = [];
   let before: LoggedViewing | null = null;
-  try {
-    const raw = await fetchRawViewing(config, uid);
-    if (raw !== null) {
-      extraLines = extractUnknownProperties(raw);
+  if (raw !== null) {
+    extraLines = extractUnknownProperties(raw);
+    try {
       before = parseVEventToViewing(raw);
+    } catch {
+      // Only the activity log's diff needs this, and a retry wouldn't help.
     }
-  } catch {
-    // Best-effort — an edit shouldn't fail just because this
-    // preservation step couldn't read the existing resource.
   }
   const updated = await putViewing(config, uid, viewing, extraLines);
   const changes = diffViewings(before, viewing);
@@ -261,8 +273,8 @@ export async function deleteViewing(
 ): Promise<void> {
   validateCaldavConfig(config);
 
-  // Best-effort, same reasoning as updateViewing's own read above — a
-  // delete shouldn't fail just because grabbing the title for the
+  // Best-effort, unlike updateViewing's read — a delete has nothing to
+  // preserve, so it shouldn't fail just because grabbing the title for the
   // activity log couldn't read the resource first.
   let title = options.title;
   if (title === undefined) {
