@@ -1059,6 +1059,28 @@ test.describe("calendar overview", () => {
     await expect(page.locator("tbody tr")).toContainText("Paddington");
   });
 
+  // The From/To the page filled in itself aren't a chosen range, so a re-read
+  // must not be limited to them.
+  test("a bfcache restore includes a viewing dated after the auto-filled range", async ({
+    page,
+  }) => {
+    const server = mockCaldavServer(page, CREDENTIALS["caldav-url"], [DUNE]);
+    await connect(page);
+    await page.getByText("Filters", { exact: true }).click();
+    await expect(page.locator("#overview-to")).not.toHaveValue("");
+
+    server.viewings.set(PADDINGTON.uid, {
+      ...PADDINGTON,
+      start: new Date().toISOString(),
+      end: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+    });
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+
+    await expect(page.locator("tbody tr")).toHaveCount(2);
+  });
+
   // #163: actor/genre match one exact split value, not a substring of
   // the whole comma-joined field — a viewing with genre "Live Action
   // Adaptation" must not match a filter for "Action".
