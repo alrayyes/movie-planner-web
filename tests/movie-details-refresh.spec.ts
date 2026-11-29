@@ -48,6 +48,14 @@ async function connect(page: Page) {
   await expect(page.getByRole("button", { name: "Log a viewing" })).toBeVisible();
 }
 
+// The click returns before ClientRouter swaps the movie page in, and the
+// overview's rows have their own "Refresh metadata" button. A fast click lands
+// on that one, and the movie page's status line never changes (#1008, #747).
+async function openMovie(page: Page) {
+  await page.getByRole("link", { name: "Dune (2021)" }).click();
+  await page.waitForURL(/\/movie\/\?uid=/);
+}
+
 async function mockTmdb(page: Page) {
   await page.route("https://api.themoviedb.org/3/find/**", async (route: Route) => {
     await route.fulfill({
@@ -86,7 +94,7 @@ test.describe("refreshing a movie from its own page", () => {
         body: JSON.stringify(OMDB_FULL),
       });
     });
-    await page.getByRole("link", { name: "Dune (2021)" }).click();
+    await openMovie(page);
 
     await page.getByRole("button", { name: "Refresh metadata" }).click();
 
@@ -112,7 +120,7 @@ test.describe("refreshing a movie from its own page", () => {
       omdbCalls++;
       await route.fulfill({ status: 200, contentType: "application/json", body: "{}" });
     });
-    await page.getByRole("link", { name: "Dune (2021)" }).click();
+    await openMovie(page);
 
     await page.getByRole("button", { name: "Refresh metadata" }).click();
 
@@ -138,7 +146,7 @@ test.describe("refreshing a movie from its own page", () => {
         body: JSON.stringify({ ...OMDB_FULL, Director: "David Lynch", imdbID: "tt0087182" }),
       });
     });
-    await page.getByRole("link", { name: "Dune (2021)" }).click();
+    await openMovie(page);
 
     await page.getByRole("button", { name: "Refresh metadata" }).click();
 
@@ -161,7 +169,7 @@ test.describe("refreshing a movie from its own page", () => {
         body: JSON.stringify({ Response: "False", Error: "Incorrect IMDb ID." }),
       });
     });
-    await page.getByRole("link", { name: "Dune (2021)" }).click();
+    await openMovie(page);
 
     await page.getByRole("button", { name: "Refresh metadata" }).click();
 
@@ -184,7 +192,7 @@ test.describe("refreshing a movie from its own page", () => {
         body: JSON.stringify({ Response: "False", Error: "Request limit reached!" }),
       });
     });
-    await page.getByRole("link", { name: "Dune (2021)" }).click();
+    await openMovie(page);
 
     await page.getByRole("button", { name: "Refresh metadata" }).click();
 
@@ -226,7 +234,7 @@ test.describe("refreshing a movie from its own page", () => {
         body: JSON.stringify(body),
       });
     });
-    await page.getByRole("link", { name: "Dune (2021)" }).click();
+    await openMovie(page);
 
     await page.getByRole("button", { name: "Search OMDb" }).click();
     await page.locator("#omdb-search-query").fill("Dune");
@@ -273,7 +281,7 @@ test.describe("refreshing a movie from its own page", () => {
         body: JSON.stringify(body),
       });
     });
-    await page.getByRole("link", { name: "Dune (2021)" }).click();
+    await openMovie(page);
 
     await page.getByRole("button", { name: "Search OMDb" }).click();
     await page.locator("#omdb-search-query").fill("Dune");
