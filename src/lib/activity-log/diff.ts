@@ -10,9 +10,9 @@ function formatValue(value: unknown): string | undefined {
 // debugging a wrong refresh wants to know exactly which fields moved, not
 // just that "something" changed. `before` is whatever this app's own
 // updateViewing already fetched (parsed back into a LoggedViewing) right
-// before overwriting it; `null` when that fetch failed or found nothing
-// (a brand-new resource, or the best-effort read in updateViewing came up
-// empty) — same as "no changes to report" rather than a guess.
+// before overwriting it; `null` when there was nothing to read (a brand-new
+// resource) or it didn't parse — same as "no changes to report" rather than
+// a guess.
 export function diffViewings(before: LoggedViewing | null, after: NewViewing): FieldChange[] {
   if (!before) return [];
   const changes: FieldChange[] = [];
