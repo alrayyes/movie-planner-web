@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.3](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.2...movie-planner-web-v1.35.3) (2026-11-29)
+
+
+### Bug Fixes
+
+* **cache:** store a viewing holding Svelte state in the local cache ([04f3ba1](https://github.com/alrayyes/movie-planner-web/commit/04f3ba1dd5b384d5086cd5a68ac83a4ad6948a87))
+* **cache:** store a viewing holding Svelte state in the local cache ([63bd6b5](https://github.com/alrayyes/movie-planner-web/commit/63bd6b5495632a3da249f9175cebecff498eeead)), closes [#999](https://github.com/alrayyes/movie-planner-web/issues/999)
+
 ## [1.35.2](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.1...movie-planner-web-v1.35.2) (2026-11-23)
 
 
