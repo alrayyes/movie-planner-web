@@ -132,6 +132,20 @@ window.addEventListener(CREDENTIALS_CONNECTED_EVENT, () => {
 	credentialsLoaded = loadCredentials();
 });
 
+// Best-effort — the next attempt just re-adds it, not worth failing the
+// log on — but #656: this used to fail silently, which for a calendar that
+// always rejects it (e.g. Baikal with "Notes" off) meant the lists quietly
+// never remembered anything, with nothing on screen to explain why.
+// #1035: a failure arriving after a reset isn't the new session's to show.
+async function savePicklists(fallbackMessage: string, startSession = session) {
+	try {
+		await updatePicklists(caldavConfig(), picklists);
+	} catch (error) {
+		if (startSession !== session) return;
+		formError = error instanceof Error ? error.message : fallbackMessage;
+	}
+}
+
 // #600/#452: same auto-learn behaviour as LogViewingForm.svelte's own
 // handleAddMedium/handleAddVenue/handleEditVenue/learnFromViewing —
 // duplicated here rather than shared, since the two forms' write paths
@@ -141,29 +155,14 @@ window.addEventListener(CREDENTIALS_CONNECTED_EVENT, () => {
 async function handleAddMedium(name: string) {
 	const next = { ...picklists, media: [...picklists.media, name] };
 	picklists = next;
-	try {
-		await updatePicklists(caldavConfig(), picklists);
-	} catch (error) {
-		// Best-effort — the next attempt just re-adds it, not worth
-		// failing the log on — but #656: this used to fail silently,
-		// which for a calendar that always rejects it (e.g. Baikal with
-		// "Notes" off) meant the medium list quietly never remembered
-		// anything, with nothing on screen to explain why.
-		formError = error instanceof Error ? error.message : "Failed to save your medium list.";
-	}
+	await savePicklists("Failed to save your medium list.");
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleAddVenue(entry: VenueEntry) {
 	const next = { ...picklists, venues: [...picklists.venues, entry] };
 	picklists = next;
-	try {
-		await updatePicklists(caldavConfig(), picklists);
-	} catch (error) {
-		// Best-effort, same as handleAddMedium above — see its #656
-		// comment for why this no longer fails silently.
-		formError = error instanceof Error ? error.message : "Failed to save your venue list.";
-	}
+	await savePicklists("Failed to save your venue list.");
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
@@ -173,13 +172,7 @@ async function handleEditVenue(entry: VenueEntry) {
 		venues: picklists.venues.map((existing) => (existing.name === entry.name ? entry : existing)),
 	};
 	picklists = next;
-	try {
-		await updatePicklists(caldavConfig(), picklists);
-	} catch (error) {
-		// Best-effort, same as handleAddMedium above — see its #656
-		// comment for why this no longer fails silently.
-		formError = error instanceof Error ? error.message : "Failed to save your venue list.";
-	}
+	await savePicklists("Failed to save your venue list.");
 }
 
 // #636/#646: a full listViewings() scan (importCheckRange's whole-history
@@ -213,13 +206,7 @@ async function handleBulkAddVenues(entries: VenueEntry[]) {
 		venues: [...picklists.venues, ...entries],
 	};
 	picklists = next;
-	try {
-		await updatePicklists(caldavConfig(), picklists);
-	} catch (error) {
-		// Best-effort, same as handleAddMedium above — see its #656
-		// comment for why this no longer fails silently.
-		formError = error instanceof Error ? error.message : "Failed to save your venue list.";
-	}
+	await savePicklists("Failed to save your venue list.");
 	missingVenues = venuesMissingFromPicklist(cachedViewingsForBackfill ?? [], picklists.venues);
 }
 
@@ -240,15 +227,7 @@ async function learnFromViewing(
 	}
 	if (!changed) return;
 	picklists = next;
-	try {
-		await updatePicklists(caldavConfig(), picklists);
-	} catch (error) {
-		// #1031: not the reopened wizard's error to show.
-		if (submitSession !== session) return;
-		// Best-effort, same as handleAddMedium above — see its #656
-		// comment for why this no longer fails silently.
-		formError = error instanceof Error ? error.message : "Failed to save your venue/medium list.";
-	}
+	await savePicklists("Failed to save your venue/medium list.", submitSession);
 }
 
 // #603: fires on every close — Cancel, Esc, clicking outside, or the
