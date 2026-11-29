@@ -1081,6 +1081,29 @@ test.describe("calendar overview", () => {
     await expect(page.locator("tbody tr")).toHaveCount(2);
   });
 
+  test("a date typed while a re-read is in flight is not overwritten", async ({ page }) => {
+    const server = mockCaldavServer(page, CREDENTIALS["caldav-url"], [DUNE]);
+    await connect(page);
+    await openFilters(page);
+    await page.locator("#overview-from").fill("2020-01-01");
+    await page.getByRole("button", { name: "Filter", exact: true }).click();
+    await expect(page.locator("tbody tr")).toHaveCount(1);
+
+    const release = server.holdNextReport();
+    const reread = page.waitForRequest((request) => request.method() === "REPORT");
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    });
+    await reread;
+    await page.locator("#overview-to").fill("2099-12-31");
+    const answered = page.waitForResponse((response) => response.request().method() === "REPORT");
+    release();
+    await (await answered).finished();
+
+    await expect(page.locator("#overview-to")).toHaveValue("2099-12-31");
+    await expect(page.locator("#overview-from")).toHaveValue("2020-01-01");
+  });
+
   // #163: actor/genre match one exact split value, not a substring of
   // the whole comma-joined field — a viewing with genre "Live Action
   // Adaptation" must not match a filter for "Action".

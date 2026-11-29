@@ -600,7 +600,8 @@ async function reload(options: { silent?: boolean; keepRange?: boolean } = {}) {
 		} else {
 			allViewings = await listViewings(config, currentRange(), { signal: controller.signal });
 		}
-		adoptRange(allViewings, hadNoExplicitFrom, hadNoExplicitTo);
+		// A date typed while the read was in flight is the visitor's, so it stays.
+		adoptRange(allViewings, hadNoExplicitFrom && !fromValue, hadNoExplicitTo && !toValue);
 		// #435: the count has its own persistent element now (near the
 		// page-size selector) rather than sharing this slot with
 		// "Loading…" — clear it instead of writing the count here, so a
