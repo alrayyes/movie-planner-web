@@ -892,6 +892,84 @@ test.describe("log a viewing wizard (header button)", () => {
     expect(saves).toBe(0);
   });
 
+  // #1031: submits, holds the save, then closes and reopens on a new title.
+  async function submitAndReopen(page: Page, answer: (route: Route) => Promise<void>) {
+    await connectOnCurrentPage(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+      if (route.request().method() !== "PUT" || !route.request().url().endsWith(".ics")) {
+        return route.fallback();
+      }
+      await held;
+      await answer(route);
+    });
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await page.locator("#wizard-date").fill("2026-02-01");
+    const saving = page.waitForRequest((request) => request.method() === "PUT");
+    await dialog.getByRole("button", { name: "Log viewing" }).click();
+    await saving;
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Paddington");
+    const answered = page.waitForResponse((response) => response.request().method() === "PUT");
+    release();
+    await (await answered).finished();
+    // The old submit carries on after the save; give it the chance to act.
+    await page.waitForTimeout(500);
+    return dialog;
+  }
+
+  test("a submit still saving leaves a reopened wizard alone", async ({ page }) => {
+    const dialog = await submitAndReopen(page, (route) => route.fallback());
+
+    await expect(dialog).toBeVisible();
+    await expect(page.locator("#wizard-title")).toHaveValue("Paddington");
+  });
+
+  test("a save that fails late names the viewing that was lost", async ({ page }) => {
+    const dialog = await submitAndReopen(page, (route) => route.fulfill({ status: 500, body: "" }));
+
+    await expect(dialog.getByRole("alert")).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+    await expect(page.locator("#wizard-title")).toHaveValue("Paddington");
+  });
+
+  test("a search still running leaves a reopened wizard alone", async ({ page }) => {
+    await connectOnCurrentPage(page, "test-omdb-key");
+    await mockOmdbChoice(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("https://www.omdbapi.com/**", async (route) => {
+      await held;
+      await route.fallback();
+    });
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    const asked = page.waitForRequest("https://www.omdbapi.com/**");
+    await dialog.getByRole("button", { name: "Search OMDb" }).click();
+    await asked;
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Paddington");
+    const answered = page.waitForResponse("https://www.omdbapi.com/**");
+    release();
+    await (await answered).finished();
+    await page.waitForTimeout(500);
+
+    await expect(page.locator("#wizard-title")).toHaveValue("Paddington");
+    await expect(dialog.getByRole("button", { name: "Dune (1984)" })).toHaveCount(0);
+  });
+
   // #893
   test("logs the viewing and keeps the dialog open to say why when OMDb refuses", async ({
     page,
