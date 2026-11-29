@@ -384,11 +384,14 @@ function showOmdbPicker(candidates: OmdbCandidate[]) {
 							window.dispatchEvent(new Event(VIEWING_SAVED_EVENT));
 						}
 					}
-				} catch (error) {
-					formError =
-						error instanceof Error ? error.message : "Failed to attach the selected match.";
-				} finally {
 					dialogEl?.close();
+				} catch (error) {
+					// #1019: the viewing is already logged. Closing would wipe this
+					// message, so keep the picker up for a retry.
+					formError =
+						error instanceof Error
+							? `Logged, but the match wasn't attached. ${error.message}`
+							: "Logged, but the match wasn't attached.";
 				}
 			},
 			() => dialogEl?.close(),

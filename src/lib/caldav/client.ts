@@ -185,7 +185,7 @@ async function readBeforeEdit(config: CaldavConfig, uid: string): Promise<string
     return await fetchRawViewing(config, uid);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
-    const message = `Nothing was saved, so try again. Reading the event first failed: ${reason}`;
+    const message = `Your change wasn't saved, so try again. Reading the event first failed: ${reason}`;
     // The same class and status, so retryWhenBusy still sees a 423 or 429.
     if (error instanceof CaldavRequestFailedError) {
       throw new CaldavRequestFailedError(message, error.status, error.retryAfterMs);

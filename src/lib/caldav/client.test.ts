@@ -628,7 +628,7 @@ describe("request details", () => {
     expect(error.status).toBe(429);
     expect(error.retryAfterMs).toBe(7000);
     expect(error.message).toBe(
-      "Nothing was saved, so try again. Reading the event first failed: getting event failed: the CalDAV server responded 429 Busy",
+      "Your change wasn't saved, so try again. Reading the event first failed: getting event failed: the CalDAV server responded 429 Busy",
     );
   });
 
@@ -641,7 +641,7 @@ describe("request details", () => {
 
     expect(calls).toHaveLength(1);
     expect(error.message).toBe(
-      "Nothing was saved, so try again. Reading the event first failed: Failed to fetch",
+      "Your change wasn't saved, so try again. Reading the event first failed: Failed to fetch",
     );
     expect(error.cause).toBe(offline);
   });
