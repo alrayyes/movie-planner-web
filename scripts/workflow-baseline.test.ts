@@ -234,6 +234,7 @@ describe("the Pages deploy", () => {
     run?: string;
     if?: string;
     env?: Record<string, string>;
+    with?: Record<string, string>;
     "continue-on-error"?: boolean;
   };
   const reports = workflows.find((w) => w.file === "ci.yml")?.doc.jobs.reports as unknown as {
@@ -266,5 +267,16 @@ describe("the Pages deploy", () => {
     const check = reports.steps.find((s) => s.name === "check the live reports");
     expect(check?.env?.PAGE_URL).toBe(url);
     expect(reports.environment.url).toBe(url);
+  });
+
+  // #1023: a re-run uploads into the same run, and deploy-pages rejects two
+  // artifacts of one name.
+  test("names the artifact per run attempt, and deploys that one", () => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression
+    const name = "github-pages-${{ github.run_attempt }}";
+    const upload = reports.steps.find((s) => s.uses?.startsWith("actions/upload-pages-artifact@"));
+
+    expect(upload?.with?.name).toBe(name);
+    expect(deploys.map((s) => s.with?.artifact_name)).toEqual([name, name]);
   });
 });

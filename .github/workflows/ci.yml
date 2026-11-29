@@ -323,6 +323,9 @@ jobs:
       - name: upload the site
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
+          # #1023: a re-run uploads into the same run, and the deploy rejects
+          # two artifacts of one name.
+          name: github-pages-${{ github.run_attempt }}
           path: site/
       # #1021: the artifact uploaded just above isn't always listed yet, and
       # the deploy then fails without finding it. Wait, then try once more.
@@ -330,6 +333,8 @@ jobs:
         id: deployment
         continue-on-error: true
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       - name: wait before the second deploy
         if: steps.deployment.outcome == 'failure'
         run: sleep 30
@@ -337,6 +342,8 @@ jobs:
         id: retry
         if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
       # A deploy succeeds whether or not the URL serves the files, so fetch one
       # of each report and check what's in it. The retries cover the CDN
       # catching up.
