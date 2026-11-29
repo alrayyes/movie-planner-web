@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.7](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.6...movie-planner-web-v1.35.7) (2026-11-29)
+
+
+### Bug Fixes
+
+* **cache:** handle a request's failure after an already-aborted call ([3a2a6c0](https://github.com/alrayyes/movie-planner-web/commit/3a2a6c0bfcf3d4ca31ac605aa9e92a7481a0e4fd))
+* **cache:** handle a request's failure after an already-aborted call ([af32524](https://github.com/alrayyes/movie-planner-web/commit/af32524d9a5e75f515215b923bbf6ea7c9481f03)), closes [#1009](https://github.com/alrayyes/movie-planner-web/issues/1009)
+
 ## [1.35.6](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.5...movie-planner-web-v1.35.6) (2026-11-29)
 
 
