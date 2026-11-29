@@ -34,7 +34,12 @@ function abortError(): DOMException {
 // caller waiting.
 function withSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
   if (!signal) return promise;
-  if (signal.aborted) return Promise.reject(abortError());
+  if (signal.aborted) {
+    // Nobody is left to hear how the request ends, but its failure still has
+    // to be handled.
+    void Promise.allSettled([promise]);
+    return Promise.reject(abortError());
+  }
   return new Promise<T>((resolve, reject) => {
     const onAbort = () => reject(abortError());
     // Stryker disable next-line ObjectLiteral,BooleanLiteral: an abort signal fires once, and the listener is removed when the promise settles, so `once` changes nothing observable.

@@ -419,6 +419,25 @@ describe("listAllViewings: edges", () => {
     expect(error.message).toBe("Aborted");
   });
 
+  test("a request failing after an already-aborted call goes unnoticed, not unhandled", async () => {
+    const net = deferredFetch();
+    const unhandled: unknown[] = [];
+    const record = (reason: unknown) => unhandled.push(reason);
+    process.on("unhandledRejection", record);
+    const controller = new AbortController();
+    controller.abort();
+
+    const pending = source(fakeStore(null), net.fetchAll).listAll(CONFIG, {
+      signal: controller.signal,
+    });
+    await expect(pending).rejects.toThrow("Aborted");
+    net.reject(new Error("offline"));
+    await tick();
+    process.off("unhandledRejection", record);
+
+    expect(unhandled).toEqual([]);
+  });
+
   test("a cold load with a live signal resolves and detaches its abort listener", async () => {
     const store = fakeStore(null);
     const net = deferredFetch();
