@@ -551,12 +551,19 @@ let reloadController: AbortController | undefined;
 let autoFrom = "";
 let autoTo = "";
 
-async function reload(options: { silent?: boolean } = {}) {
+async function reload(options: { silent?: boolean; keepRange?: boolean } = {}) {
 	reloadController?.abort();
 	const controller = new AbortController();
 	reloadController = controller;
 	loadError = "";
 	if (!options.silent) statusText = "Loading…";
+	// A From/To still holding the range an earlier load adopted isn't a chosen
+	// one. Left in, it limits a re-read to that range and drops any viewing dated
+	// outside it. Only the Filter button asks for the dates as shown.
+	if (!options.keepRange) {
+		if (fromValue === autoFrom) fromValue = "";
+		if (toValue === autoTo) toValue = "";
+	}
 	const hadNoExplicitFrom = !fromValue;
 	const hadNoExplicitTo = !toValue;
 	try {
@@ -593,7 +600,8 @@ async function reload(options: { silent?: boolean } = {}) {
 		} else {
 			allViewings = await listViewings(config, currentRange(), { signal: controller.signal });
 		}
-		adoptRange(allViewings, hadNoExplicitFrom, hadNoExplicitTo);
+		// A date typed while the read was in flight is the visitor's, so it stays.
+		adoptRange(allViewings, hadNoExplicitFrom && !fromValue, hadNoExplicitTo && !toValue);
 		// #435: the count has its own persistent element now (near the
 		// page-size selector) rather than sharing this slot with
 		// "Loading…" — clear it instead of writing the count here, so a
@@ -674,7 +682,7 @@ function handleFilterSubmit(event: SubmitEvent) {
 	// past its end.
 	currentPage = 0;
 	syncFilterState();
-	void reload();
+	void reload({ keepRange: true });
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
@@ -858,14 +866,8 @@ function syncActivityLogUntilNavigatedAway() {
 reload();
 syncActivityLogUntilNavigatedAway();
 // The wizard in the header saves a viewing this list never fetched. The cache is
-// already current by then. A From/To still holding the range the first load
-// adopted would send the reload to the server for just that range, which leaves
-// out a viewing dated after the latest one, so those go back to unset first.
-reloadOnViewingSaved(() => {
-	if (fromValue === autoFrom) fromValue = "";
-	if (toValue === autoTo) toValue = "";
-	void reload({ silent: true });
-});
+// already current by then.
+reloadOnViewingSaved(() => void reload({ silent: true }));
 // #223: a visitor deleting a viewing on the details page, then hitting
 // Back, can land on this exact pre-delete DOM restored from the
 // browser's bfcache rather than a fresh load — reload() never re-runs
