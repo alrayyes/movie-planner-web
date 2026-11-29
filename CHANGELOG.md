@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.11](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.10...movie-planner-web-v1.35.11) (2026-11-29)
+
+
+### Bug Fixes
+
+* leave a reopened wizard alone when old saves and searches finish ([6014fc0](https://github.com/alrayyes/movie-planner-web/commit/6014fc0ab10de3f0f93a6d04ef81d09150142ea3))
+
 ## [1.35.10](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.9...movie-planner-web-v1.35.10) (2026-11-29)
 
 
