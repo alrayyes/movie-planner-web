@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.8](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.7...movie-planner-web-v1.35.8) (2026-11-29)
+
+
+### Bug Fixes
+
+* **caldav:** time out a response body that stalls ([e401c79](https://github.com/alrayyes/movie-planner-web/commit/e401c798982ede79bf62dd9cadf863cf3f437035))
+* **caldav:** time out a response body that stalls ([ea8af6c](https://github.com/alrayyes/movie-planner-web/commit/ea8af6c2fbfd3a1962bc957f00e552a9f3f19991)), closes [#1017](https://github.com/alrayyes/movie-planner-web/issues/1017)
+
 ## [1.35.7](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.6...movie-planner-web-v1.35.7) (2026-11-29)
 
 
