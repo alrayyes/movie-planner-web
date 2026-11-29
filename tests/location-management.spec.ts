@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type Route, test } from "@playwright/test";
+import { SIDECAR_UID } from "../src/lib/caldav/ical";
 import type { LoggedViewing } from "../src/lib/caldav/types";
 import {
   mockCaldavServer,
@@ -1016,6 +1017,53 @@ test.describe("structured medium picklist", () => {
 // #519: #452 shipped an "Add venue" form but no way back into an
 // already-known entry to fill in what's missing or fix what's wrong —
 // deleting and re-adding under the same name was the only workaround.
+// #1038: the panel must not wait for the list save. Whatever it does after
+// that wait can land in a form that has been reset in the meantime.
+test.describe("a venue panel while its list save is still running", () => {
+  async function holdPicklistSave(page: Page) {
+    await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+      const request = route.request();
+      // Never answered: the test ends with the save still in flight.
+      if (request.method() === "PUT" && request.url().includes(SIDECAR_UID)) return;
+      await route.fallback();
+    });
+  }
+
+  test("bulk add selects the venue and closes the panel", async ({ page }) => {
+    await connect(page, { media: [], venues: [] }, [
+      {
+        uid: "v1",
+        title: "Movie A",
+        start: "2026-01-01T18:00:00.000Z",
+        end: "2026-01-01T20:00:00.000Z",
+        medium: "cinema",
+        venue: "De Munt",
+      },
+    ]);
+    await page.goto("/log");
+    await holdPicklistSave(page);
+    await page.getByRole("button", { name: "Add venue" }).click();
+    const dialog = page.getByRole("dialog", { name: "Add a new venue" });
+    await dialog.getByRole("checkbox", { name: "De Munt (1)" }).check();
+    await dialog.getByRole("button", { name: "Add selected" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.locator("#log-venue")).toHaveValue("De Munt");
+  });
+
+  test("an edit closes the panel", async ({ page }) => {
+    await connect(page, { media: ["cinema"], venues: [{ name: "Grand Vista Cinema" }] });
+    await page.goto("/log");
+    await page.locator("#log-venue").selectOption("Grand Vista Cinema");
+    await holdPicklistSave(page);
+    await page.getByRole("button", { name: "Edit venue" }).click();
+    await page.locator("#log-edit-venue-city").fill("Anytown");
+    await page.getByRole("button", { name: "Save venue" }).click();
+
+    await expect(page.locator("#log-edit-venue-city")).toBeHidden();
+  });
+});
+
 // "Edit venue" reuses the same fields (plus the Nominatim lookup) on
 // whichever entry is currently selected, without touching its name.
 test.describe("editing an existing venue's structured data", () => {
