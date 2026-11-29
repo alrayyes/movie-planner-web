@@ -25,13 +25,6 @@ export interface ViewingsSourceDeps {
   writeEpoch: (account: string) => number;
 }
 
-interface Fetched {
-  viewings: LoggedViewing[];
-  // False when a local write landed while the request was out, so the answer
-  // may be older than what's now cached.
-  current: boolean;
-}
-
 function abortError(): DOMException {
   return new DOMException("Aborted", "AbortError");
 }
@@ -68,13 +61,16 @@ function sameViewings(a: LoggedViewing[], b: LoggedViewing[]): boolean {
 export function createViewingsSource(deps: ViewingsSourceDeps) {
   interface Flight {
     startedAt: number;
-    request: Promise<Fetched>;
+    // The account's write epoch when the request went out.
+    epoch: number;
+    settled: boolean;
+    request: Promise<LoggedViewing[]>;
   }
   // The newest request per account. A call only joins a request that started
   // after the call did: one that started earlier may have been sent before a
   // change landed on the server, and handing its answer to a call made after
   // that change would show the change as not having happened (#206's race).
-  const newest = new Map<string, Flight>();
+  const flights = new Map<string, Flight>();
   let clock = 0;
 
   async function accountOf(config: CaldavConfig): Promise<string | null> {
@@ -86,39 +82,60 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
     }
   }
 
-  function fetchShared(
-    config: CaldavConfig,
-    account: string | null,
-    calledAt: number,
-  ): Promise<Fetched> {
-    const key = account ?? `${config.baseUrl}\n${config.username}`;
-    const existing = newest.get(key);
-    // Stryker disable next-line EqualityOperator: startedAt and calledAt come from the same counter, so they are never equal.
-    if (existing && existing.startedAt > calledAt) return existing.request;
+  function keyOf(config: CaldavConfig, account: string | null): string {
+    return account ?? `${config.baseUrl}\n${config.username}`;
+  }
 
-    const startedAt = ++clock;
-    const epoch = account ? deps.writeEpoch(account) : 0;
-    const request = deps
+  function fetchShared(config: CaldavConfig, account: string | null, calledAt: number): Flight {
+    const key = keyOf(config, account);
+    const existing = flights.get(key);
+    // Stryker disable next-line EqualityOperator: startedAt and calledAt come from the same counter, so they are never equal.
+    if (existing && !existing.settled && existing.startedAt > calledAt) return existing;
+
+    const flight = {
+      startedAt: ++clock,
+      epoch: account ? deps.writeEpoch(account) : 0,
+      settled: false,
+    } as Flight;
+    flight.request = deps
       .fetchAll(config)
-      .then(async (viewings): Promise<Fetched> => {
-        // A newer request has started since, or a local write landed while
-        // this was out: this answer may be older than what's known now, so it
-        // neither updates the cache nor tells a page to redraw.
-        const latest = newest.get(key)?.startedAt === startedAt;
-        if (!account) return { viewings, current: latest };
-        if (!latest || deps.writeEpoch(account) !== epoch) return { viewings, current: false };
-        try {
-          await deps.store.replaceAll(account, viewings);
-        } catch {
-          // A cache that can't be written still leaves the page working.
+      .then(async (viewings) => {
+        // An answer a newer request or a local write has overtaken may be
+        // older than what's known now, so it doesn't update the cache.
+        if (account && flights.get(key) === flight && deps.writeEpoch(account) === flight.epoch) {
+          try {
+            await deps.store.replaceAll(account, viewings);
+          } catch {
+            // A cache that can't be written still leaves the page working.
+          }
         }
-        return { viewings, current: true };
+        return viewings;
       })
       .finally(() => {
-        if (newest.get(key)?.startedAt === startedAt) newest.delete(key);
+        flight.settled = true;
       });
-    newest.set(key, { startedAt, request });
-    return request;
+    flights.set(key, flight);
+    return flight;
+  }
+
+  // What a page waiting on a refresh hears: the outcome of the latest request,
+  // success or failure, even when that isn't the one it started with.
+  function latestOutcome(
+    key: string,
+    flight: Flight,
+  ): Promise<{ viewings: LoggedViewing[]; epoch: number }> {
+    const newer = () => {
+      const latest = flights.get(key) as Flight;
+      return latest === flight ? null : latestOutcome(key, latest);
+    };
+    return flight.request.then(
+      (viewings) => newer() ?? { viewings, epoch: flight.epoch },
+      (error) => {
+        const next = newer();
+        if (next) return next;
+        throw error;
+      },
+    );
   }
 
   return {
@@ -135,13 +152,15 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
       }
 
       if (!cached) {
-        return (await withSignal(fetchShared(config, account, calledAt), options.signal)).viewings;
+        return withSignal(fetchShared(config, account, calledAt).request, options.signal);
       }
 
       const stale = cached.viewings;
-      fetchShared(config, account, calledAt).then(
-        ({ viewings, current }) => {
-          if (!current || options.signal?.aborted) return;
+      const key = keyOf(config, account);
+      latestOutcome(key, fetchShared(config, account, calledAt)).then(
+        ({ viewings, epoch }) => {
+          // A local write since the request went out makes the answer stale.
+          if (options.signal?.aborted || deps.writeEpoch(key) !== epoch) return;
           if (!sameViewings(stale, viewings)) options.onRefresh?.(viewings);
         },
         (error) => {
@@ -161,7 +180,7 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
     ): Promise<LoggedViewing[]> {
       const calledAt = ++clock;
       const account = await accountOf(config);
-      return (await withSignal(fetchShared(config, account, calledAt), options.signal)).viewings;
+      return withSignal(fetchShared(config, account, calledAt).request, options.signal);
     },
   };
 }
