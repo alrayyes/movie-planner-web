@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.12](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.11...movie-planner-web-v1.35.12) (2026-11-29)
+
+
+### Bug Fixes
+
+* keep a late picklist error out of a reopened wizard ([d6bd352](https://github.com/alrayyes/movie-planner-web/commit/d6bd3528d1d982e51924cf41e34c19f08293695d))
+
 ## [1.35.11](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.10...movie-planner-web-v1.35.11) (2026-11-29)
 
 
