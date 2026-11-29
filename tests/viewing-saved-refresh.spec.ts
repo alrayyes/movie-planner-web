@@ -187,3 +187,19 @@ test("a viewing at a venue with a location is in the cache before the server ans
   expect(server.creates[0]?.geo).toEqual({ lat: 52.3842, lon: 4.9009 });
   await expect(page.getByRole("link", { name: "Paddington" }).first()).toBeVisible();
 });
+
+// The From/To the page filled in itself aren't dates the visitor chose, so a
+// submitted filter must not bring them back as a range after a reload.
+test("an auto-filled range doesn't hide a later viewing after a reload", async ({ page }) => {
+  mockCaldavServer(page, CREDENTIALS["caldav-url"], [DUNE]);
+  await connect(page);
+  await page.getByText("Filters", { exact: true }).click();
+  await expect(page.locator("#overview-to")).not.toHaveValue("");
+  await page.getByRole("button", { name: "Filter", exact: true }).click();
+  await page.reload();
+  await expect(page.getByRole("link", { name: "Dune" }).first()).toBeVisible();
+
+  await logPaddingtonFromWizard(page);
+
+  await expect(page.getByRole("link", { name: "Paddington" }).first()).toBeVisible();
+});

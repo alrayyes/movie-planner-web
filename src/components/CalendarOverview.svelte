@@ -617,8 +617,10 @@ async function reload(options: { silent?: boolean } = {}) {
 function syncFilterState() {
 	const stored: StoredFilters = {};
 	const entries: [StoredFilterKey, string][] = [
-		["from", fromValue],
-		["to", toValue],
+		// A date the page filled in itself isn't a chosen one. Restored later it
+		// would read as chosen, and hide any viewing logged outside it.
+		["from", fromValue === autoFrom ? "" : fromValue],
+		["to", toValue === autoTo ? "" : toValue],
 		["title", titleValue],
 		["medium", mediumValue],
 		["venue", venueValue],
