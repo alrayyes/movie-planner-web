@@ -198,8 +198,48 @@ describe("listAllViewings", () => {
     await tick();
 
     expect(second).toEqual([[DUNE]]);
-    expect(first).toEqual([]);
+    expect(first).toEqual([[DUNE]]); // the superseded caller gets the newer answer
     expect(store.saved).toEqual([[DUNE]]); // the stale list never reached the cache
+  });
+
+  test("a superseded refresh waits for the newer one, not its own older answer", async () => {
+    const store = fakeStore([DUNE]);
+    const resolvers: ((v: LoggedViewing[]) => void)[] = [];
+    const s = source(store, () => new Promise((resolve) => resolvers.push(resolve)));
+    const first: LoggedViewing[][] = [];
+
+    await s.listAll(CONFIG, { onRefresh: (v) => first.push(v) });
+    await tick();
+    await s.listAll(CONFIG);
+    await tick();
+    resolvers[0]?.([DUNE]);
+    await tick();
+    expect(first).toEqual([]);
+    resolvers[1]?.([DUNE, ANORA]);
+    await tick();
+
+    expect(first).toEqual([[DUNE, ANORA]]);
+  });
+
+  test("a superseded refresh reports the newer request's failure", async () => {
+    const store = fakeStore([DUNE]);
+    const requests: ReturnType<typeof deferredFetch>[] = [];
+    const s = source(store, () => {
+      const net = deferredFetch();
+      requests.push(net);
+      return net.fetchAll();
+    });
+    const errors: unknown[] = [];
+
+    await s.listAll(CONFIG, { onRefreshError: (e) => errors.push(e) });
+    await tick();
+    await s.listAll(CONFIG);
+    await tick();
+    requests[0]?.resolve([DUNE]);
+    requests[1]?.reject(new Error("boom"));
+    await tick();
+
+    expect(errors).toHaveLength(1);
   });
 
   test("stays silent once the caller's signal has aborted", async () => {
@@ -256,6 +296,87 @@ describe("listAllViewings", () => {
     net.resolve([ANORA]);
 
     expect(await pending).toEqual([ANORA]);
+  });
+});
+
+// Three overlapping background refreshes at most, each answered by hand.
+describe("a refresh overtaken by newer requests", () => {
+  async function overlapping(count: number) {
+    const requests: ReturnType<typeof deferredFetch>[] = [];
+    const epoch = { value: 0 };
+    const s = source(
+      fakeStore([DUNE]),
+      () => {
+        const net = deferredFetch();
+        requests.push(net);
+        return net.fetchAll();
+      },
+      epoch,
+    );
+    const refreshed: LoggedViewing[][] = [];
+    const errors: unknown[] = [];
+    await s.listAll(CONFIG, {
+      onRefresh: (v) => refreshed.push(v),
+      onRefreshError: (e) => errors.push(e),
+    });
+    await tick();
+    for (let i = 1; i < count; i += 1) {
+      await s.listAll(CONFIG);
+      await tick();
+    }
+    return { s, requests, epoch, refreshed, errors };
+  }
+
+  test("takes the newer answer even when its own request fails", async () => {
+    const { requests, refreshed, errors } = await overlapping(2);
+
+    requests[0]?.reject(new Error("old"));
+    await tick();
+    requests[1]?.resolve([DUNE, ANORA]);
+    await tick();
+
+    expect(refreshed).toEqual([[DUNE, ANORA]]);
+    expect(errors).toEqual([]);
+  });
+
+  test("skips a failed request in the middle", async () => {
+    const { requests, refreshed, errors } = await overlapping(3);
+
+    requests[1]?.reject(new Error("middle"));
+    requests[0]?.resolve([DUNE]);
+    await tick();
+    requests[2]?.resolve([DUNE, ANORA]);
+    await tick();
+
+    expect(refreshed).toEqual([[DUNE, ANORA]]);
+    expect(errors).toEqual([]);
+  });
+
+  test("drops the newer answer if a local write landed after it", async () => {
+    const { requests, epoch, refreshed } = await overlapping(2);
+
+    requests[1]?.resolve([DUNE, ANORA]);
+    await tick();
+    epoch.value += 1;
+    requests[0]?.resolve([DUNE]);
+    await tick();
+
+    expect(refreshed).toEqual([]);
+  });
+
+  test("takes the latest answer, not the first one that replaced its own", async () => {
+    const { s, requests, refreshed } = await overlapping(2);
+
+    requests[1]?.resolve([DUNE, ANORA]);
+    await tick();
+    await s.listAll(CONFIG);
+    await tick();
+    requests[2]?.resolve([ANORA]);
+    await tick();
+    requests[0]?.resolve([DUNE]);
+    await tick();
+
+    expect(refreshed).toEqual([[ANORA]]);
   });
 });
 
