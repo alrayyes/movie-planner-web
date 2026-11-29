@@ -1097,6 +1097,69 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(dialog.getByRole("alert")).toHaveCount(0);
   });
 
+  // #1038
+  for (const kind of ["medium", "venue"] as const) {
+    test(`a ${kind} save that finishes late keeps a reopened wizard's selection`, async ({
+      page,
+    }) => {
+      await connectOnCurrentPage(page);
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+        const request = route.request();
+        if (request.method() === "PUT" && request.url().includes(SIDECAR_UID)) await gate;
+        await route.fallback();
+      });
+      const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+      const select = page.locator(`#wizard-${kind}`);
+      const openStepTwo = async () => {
+        await page.getByRole("button", { name: "Log a viewing" }).click();
+        await page.locator("#wizard-title").fill("Dune");
+        await dialog.getByRole("button", { name: "Next" }).click();
+      };
+      await openStepTwo();
+      const before = await select.inputValue();
+      await dialog.getByRole("button", { name: `Add ${kind}` }).click();
+      await page.locator(`[id^="wizard-"][id$="add-${kind}-name"]`).fill("Netflix");
+      const saving = page.waitForRequest((request) => request.method() === "PUT");
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await saving;
+      await dialog.evaluate((element: HTMLDialogElement) => element.close());
+      await openStepTwo();
+      const answered = page.waitForResponse((response) => response.request().method() === "PUT");
+      release();
+      await (await answered).finished();
+      await page.waitForTimeout(500);
+
+      await expect.soft(select).toHaveValue(before);
+      // A blank-looking select can still hold the old name, so check what is logged.
+      await page.locator("#wizard-date").fill("2026-02-01");
+      const logged = page.waitForRequest(
+        (request) => request.method() === "PUT" && !request.url().includes(SIDECAR_UID),
+      );
+      await dialog.getByRole("button", { name: "Log viewing" }).click();
+      expect((await logged).postData()).not.toContain("Netflix");
+    });
+  }
+
+  // #1038: the panel now closes during the keydown, which mustn't reopen it.
+  test("Enter adds a medium and leaves its panel closed", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByRole("button", { name: "Add medium" }).click();
+    await page.locator("#wizard-add-medium-name").fill("Netflix");
+    await page.locator("#wizard-add-medium-name").press("Enter");
+
+    await expect(page.locator("#wizard-medium")).toHaveValue("Netflix");
+    await expect(page.locator("#wizard-add-medium-name")).toBeHidden();
+    await expect(dialog).toBeVisible();
+  });
+
   // #893
   test("logs the viewing and keeps the dialog open to say why when OMDb refuses", async ({
     page,
