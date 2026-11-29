@@ -223,7 +223,11 @@ async function handleBulkAddVenues(entries: VenueEntry[]) {
 	missingVenues = venuesMissingFromPicklist(cachedViewingsForBackfill ?? [], picklists.venues);
 }
 
-async function learnFromViewing(loggedMedium: string, loggedVenue: string | undefined) {
+async function learnFromViewing(
+	loggedMedium: string,
+	loggedVenue: string | undefined,
+	submitSession: number,
+) {
 	let changed = false;
 	let next = picklists;
 	if (loggedMedium && !next.media.includes(loggedMedium)) {
@@ -239,6 +243,8 @@ async function learnFromViewing(loggedMedium: string, loggedVenue: string | unde
 	try {
 		await updatePicklists(caldavConfig(), picklists);
 	} catch (error) {
+		// #1031: not the reopened wizard's error to show.
+		if (submitSession !== session) return;
 		// Best-effort, same as handleAddMedium above — see its #656
 		// comment for why this no longer fails silently.
 		formError = error instanceof Error ? error.message : "Failed to save your venue/medium list.";
@@ -299,29 +305,37 @@ function showSearchResults(candidates: OmdbCandidate[]) {
 
 async function selectCandidate(candidate: OmdbCandidate) {
 	if (!omdbApiKey) return;
+	// #1031: after a reset, this lookup's outcome belongs to nobody.
+	const lookupSession = session;
 	formError = "";
 	try {
 		const metadata = await lookupByImdbId(omdbApiKey, candidate.imdbId);
-		if (metadata) {
+		if (metadata && lookupSession === session) {
 			selectedOmdbMatch = metadata;
 			title = candidate.title;
 		}
 	} catch (error) {
+		if (lookupSession !== session) return;
 		formError = error instanceof Error ? error.message : "Failed to fetch the selected match.";
 	} finally {
-		searchHasResults = false;
-		searchPickerArea?.replaceChildren();
+		if (lookupSession === session) {
+			searchHasResults = false;
+			searchPickerArea?.replaceChildren();
+		}
 	}
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function runSearch() {
 	if (!omdbApiKey || !title.trim()) return;
+	// #1031: a search outliving a reset writes nothing.
+	const searchSession = session;
 	formError = "";
 	searchStatus = "Searching…";
 	searchHasResults = false;
 	try {
 		const outcome = await searchOmdb(omdbApiKey, title.trim(), searchYear.trim() || undefined);
+		if (searchSession !== session) return;
 		if (outcome.kind === "match") {
 			searchStatus = "";
 			await selectCandidate(outcome.candidate);
@@ -332,6 +346,7 @@ async function runSearch() {
 			searchStatus = "OMDb had no match for that search.";
 		}
 	} catch (error) {
+		if (searchSession !== session) return;
 		searchStatus = "";
 		formError = error instanceof Error ? error.message : "Failed to search OMDb.";
 	}
@@ -421,6 +436,9 @@ async function handleSubmit() {
 	const loggedMedium = medium;
 	const loggedVenue = venue || undefined;
 	const venueEntry = selectedVenueEntry;
+	// #1031: a reset mid-submit hands the wizard to a new session.
+	const submitSession = session;
+	const loggedTitle = title;
 	formError = "";
 	try {
 		const result = await logManualViewing(
@@ -440,7 +458,8 @@ async function handleSubmit() {
 			selectedOmdbMatch,
 		);
 		window.dispatchEvent(new Event(VIEWING_SAVED_EVENT));
-		await learnFromViewing(loggedMedium, loggedVenue);
+		await learnFromViewing(loggedMedium, loggedVenue, submitSession);
+		if (submitSession !== session) return;
 		if (result.omdbCandidates?.length) {
 			loggedViewing = result.viewing;
 			showOmdbPicker(result.omdbCandidates);
@@ -450,7 +469,9 @@ async function handleSubmit() {
 			dialogEl?.close();
 		}
 	} catch (error) {
-		formError = error instanceof Error ? error.message : "Failed to log viewing.";
+		const message = error instanceof Error ? error.message : "Failed to log viewing.";
+		// #1031: still reported when stale, by name, or the viewing is lost unnoticed.
+		formError = submitSession === session ? message : `“${loggedTitle}” wasn’t saved. ${message}`;
 	}
 }
 
