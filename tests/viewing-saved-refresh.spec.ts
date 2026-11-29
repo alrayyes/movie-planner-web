@@ -160,3 +160,30 @@ test.describe("a late response to an older load doesn't overwrite a newer one", 
     await expect(page.getByRole("status").first()).toHaveText("1 venue.");
   });
 });
+
+// A venue from the picklist carries its location as an object, which the
+// browser's cache has to be able to store like any other field.
+test("a viewing at a venue with a location is in the cache before the server answers", async ({
+  page,
+}) => {
+  const server = mockCaldavServer(page, CREDENTIALS["caldav-url"], [DUNE], {
+    media: ["cinema"],
+    venues: [{ name: "Eye", geo: { lat: 52.3842, lon: 4.9009 } }],
+  });
+  await connect(page);
+  await expect(page.getByRole("link", { name: "Dune" }).first()).toBeVisible();
+
+  await page.getByRole("button", { name: "Log a viewing" }).click();
+  const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+  await page.locator("#wizard-title").fill("Paddington");
+  await dialog.getByRole("button", { name: "Next" }).click();
+  await page.locator("#wizard-date").fill(new Date().toISOString().slice(0, 10));
+  await page.locator("#wizard-venue").selectOption("Eye");
+  // The server never answers from here on, so only the cache can show the row.
+  server.holdNextReport();
+  await dialog.getByRole("button", { name: "Log viewing" }).click();
+  await expect(dialog).toBeHidden();
+
+  expect(server.creates[0]?.geo).toEqual({ lat: 52.3842, lon: 4.9009 });
+  await expect(page.getByRole("link", { name: "Paddington" }).first()).toBeVisible();
+});
