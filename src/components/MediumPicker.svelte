@@ -57,9 +57,12 @@ function resetAddMediumDialog() {
 async function handleAddMedium() {
 	const name = newMediumName.trim();
 	if (!name) return;
-	await onAddMedium(name);
+	// #1038: select and close before the save settles, so a form reset during it
+	// doesn't get this name written back into it.
+	const saved = onAddMedium(name);
 	value = name;
 	addMediumDialogEl?.close();
+	await saved;
 }
 </script>
 
@@ -102,7 +105,13 @@ async function handleAddMedium() {
         id={`${idPrefix}-add-medium-name`}
         type="text"
         bind:value={newMediumName}
-        onkeydown={(event) => event.key === "Enter" && handleAddMedium()}
+        onkeydown={(event) => {
+          if (event.key !== "Enter") return;
+          // #1038: the dialog now closes at once; without this, Enter goes on to
+          // press the "Add medium" button that gets focus back.
+          event.preventDefault();
+          handleAddMedium();
+        }}
       />
     </div>
     <div class="flex gap-2">

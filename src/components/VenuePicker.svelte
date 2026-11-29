@@ -198,9 +198,12 @@ async function handleAddVenue() {
 	if (newCity.trim()) entry.city = newCity.trim();
 	if (newCountry.trim()) entry.country = newCountry.trim();
 	if (chosenGeo) entry.geo = chosenGeo;
-	await onAddVenue(entry);
+	// #1038: select and close before the save settles, so a form reset during it
+	// doesn't get this name written back into it. Same for the two below.
+	const saved = onAddVenue(entry);
 	value = entry.name;
 	venueDialogEl?.close();
+	await saved;
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
@@ -240,7 +243,8 @@ async function handleBulkAddVenues() {
 	const entries = missingVenues
 		.filter((missing) => selectedMissingVenues.has(missing.name))
 		.map(missingVenueToEntry);
-	await onBulkAddVenues(entries);
+	// #1038: see handleAddVenue.
+	const saved = onBulkAddVenues(entries);
 	// #636 follow-up: without this, the surrounding form's own Save/Log
 	// action submits with no venue at all right after a bulk add — the
 	// select was never actually set to anything, unlike the single-name
@@ -248,6 +252,7 @@ async function handleBulkAddVenues() {
 	const [firstAdded] = names;
 	if (firstAdded) value = firstAdded;
 	venueDialogEl?.close();
+	await saved;
 }
 
 // #646: picking a name straight from the select's own "Already in your
@@ -292,8 +297,10 @@ async function handleEditVenue() {
 	if (newCity.trim()) entry.city = newCity.trim();
 	if (newCountry.trim()) entry.country = newCountry.trim();
 	if (chosenGeo) entry.geo = chosenGeo;
-	await onEditVenue(entry);
+	// #1038: see handleAddVenue. A late close could hit a reopened dialog.
+	const saved = onEditVenue(entry);
 	venueDialogEl?.close();
+	await saved;
 }
 </script>
 
