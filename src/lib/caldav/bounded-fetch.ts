@@ -61,12 +61,36 @@ export async function boundedFetch(
   return response;
 }
 
+// boundedFetch's timer stops once the headers arrive, so each read of the body
+// gets its own. It limits silence rather than the total, so a large calendar on
+// a slow connection still loads.
+async function readWithin(reader: ReadableStreamDefaultReader<Uint8Array>, timeoutMs: number) {
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const stalled = new Promise<never>((_resolve, reject) => {
+    timeout = setTimeout(() => {
+      reject(
+        new CaldavRequestTimeoutError(
+          `the CalDAV server stopped sending its response for ${timeoutMs}ms`,
+        ),
+      );
+      // Frees the connection. How the cancel itself ends changes nothing.
+      void Promise.allSettled([reader.cancel()]);
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([reader.read(), stalled]);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // Reads a response body while enforcing the size cap even when the server
 // never sent Content-Length — a chunked or misbehaving response could
 // otherwise stream past the limit undetected.
 export async function readBoundedText(
   response: Response,
   maxResponseBytes = MAX_RESPONSE_BYTES,
+  timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<string> {
   const body = response.body;
   if (!body) return "";
@@ -76,7 +100,7 @@ export async function readBoundedText(
   let total = 0;
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await readWithin(reader, timeoutMs);
       if (done) break;
       total += value.byteLength;
       if (total > maxResponseBytes) {

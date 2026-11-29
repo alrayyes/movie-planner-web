@@ -159,4 +159,36 @@ describe("readBoundedText", () => {
     });
     expect(await readBoundedText(new Response(stream), 100)).toBe("abcdefghi");
   });
+
+  test("fails with a timeout, and cancels the stream, when the body stalls", async () => {
+    let cancelled = false;
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode("abc"));
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+    const response = new Response(stream);
+
+    await expect(readBoundedText(response, 100, 10)).rejects.toThrow(
+      new CaldavRequestTimeoutError("the CalDAV server stopped sending its response for 10ms"),
+    );
+    expect(cancelled).toBe(true);
+    expect(response.body?.locked).toBe(false);
+  });
+
+  test("reads a body that takes longer than the limit in total but never stalls that long", async () => {
+    let sent = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        await new Promise((r) => setTimeout(r, 20));
+        controller.enqueue(new TextEncoder().encode("a"));
+        if (++sent === 5) controller.close();
+      },
+    });
+
+    expect(await readBoundedText(new Response(stream), 100, 80)).toBe("aaaaa");
+  });
 });
