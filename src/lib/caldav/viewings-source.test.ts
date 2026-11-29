@@ -391,6 +391,52 @@ function trackRemovals(signal: AbortSignal): string[] {
   return removed;
 }
 
+// A fetch where each call gets its own request, resolved by hand.
+function queuedFetch() {
+  const requests: ReturnType<typeof deferredFetch>[] = [];
+  return {
+    requests,
+    fetchAll: () => {
+      const next = deferredFetch();
+      requests.push(next);
+      return next.fetchAll();
+    },
+  };
+}
+
+describe("a cold load overtaken by a newer request", () => {
+  test("gets the newer answer, not its own older one", async () => {
+    const net = queuedFetch();
+    const api = source(fakeStore(null), net.fetchAll);
+
+    const first = api.listAll(CONFIG);
+    await tick();
+    const second = api.listAll(CONFIG);
+    await tick();
+    net.requests[0]?.resolve([DUNE]);
+    await tick();
+    net.requests[1]?.resolve([DUNE, ANORA]);
+
+    expect(await first).toEqual([DUNE, ANORA]);
+    expect(await second).toEqual([DUNE, ANORA]);
+  });
+
+  test("hears the newer request's failure rather than keeping its own answer", async () => {
+    const net = queuedFetch();
+    const api = source(fakeStore(null), net.fetchAll);
+
+    const first = api.listAll(CONFIG).catch((error: Error) => error.message);
+    await tick();
+    const second = api.listAll(CONFIG).catch((error: Error) => error.message);
+    await tick();
+    net.requests[0]?.resolve([DUNE]);
+    net.requests[1]?.reject(new Error("offline"));
+
+    expect(await first).toBe("offline");
+    expect(await second).toBe("offline");
+  });
+});
+
 describe("listAllViewings: edges", () => {
   test("an abort while a cold load is waiting rejects with an AbortError named Aborted", async () => {
     const store = fakeStore(null);
