@@ -223,3 +223,48 @@ describe("pin-playwright-image.yml", () => {
     expect(found?.text).toContain("bun scripts/pin-playwright-image.ts");
   });
 });
+
+// #1021: GitHub doesn't always list an artifact straight after its upload, so
+// the first Pages deploy can fail to find it.
+describe("the Pages deploy", () => {
+  type Step = {
+    id?: string;
+    name?: string;
+    uses?: string;
+    run?: string;
+    if?: string;
+    env?: Record<string, string>;
+    "continue-on-error"?: boolean;
+  };
+  const reports = workflows.find((w) => w.file === "ci.yml")?.doc.jobs.reports as unknown as {
+    environment: { url: string };
+    steps: Step[];
+  };
+  const deploys = reports.steps.filter((s) => s.uses?.startsWith("actions/deploy-pages@"));
+  const failed = "steps.deployment.outcome == 'failure'";
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: a GitHub Actions expression
+  const url = "${{ steps.retry.outputs.page_url || steps.deployment.outputs.page_url }}";
+
+  test("tries once more, after a wait, when the first attempt fails", () => {
+    const [first, second] = deploys;
+    expect(deploys).toHaveLength(2);
+    expect(first?.id).toBe("deployment");
+    expect(first?.["continue-on-error"]).toBe(true);
+    expect(second?.id).toBe("retry");
+    expect(second?.if).toBe(failed);
+    expect(second?.uses).toBe(first?.uses as string);
+    const wait = reports.steps[reports.steps.indexOf(second as Step) - 1];
+    expect(wait?.if).toBe(failed);
+    expect(wait?.run).toStartWith("sleep ");
+  });
+
+  test("fails the job when the second attempt fails too", () => {
+    expect(deploys[1]?.["continue-on-error"]).toBeUndefined();
+  });
+
+  test("uses the URL of whichever attempt deployed", () => {
+    const check = reports.steps.find((s) => s.name === "check the live reports");
+    expect(check?.env?.PAGE_URL).toBe(url);
+    expect(reports.environment.url).toBe(url);
+  });
+});

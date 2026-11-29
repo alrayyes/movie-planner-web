@@ -308,7 +308,7 @@ jobs:
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.retry.outputs.page_url || steps.deployment.outputs.page_url }}
     steps:
       - name: download the test and coverage reports
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -324,15 +324,25 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site/
+      # #1021: the artifact uploaded just above isn't always listed yet, and
+      # the deploy then fails without finding it. Wait, then try once more.
       - name: deploy to Pages
         id: deployment
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+      - name: wait before the second deploy
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - name: deploy to Pages again
+        id: retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
       # A deploy succeeds whether or not the URL serves the files, so fetch one
       # of each report and check what's in it. The retries cover the CDN
       # catching up.
       - name: check the live reports
         env:
-          PAGE_URL: ${{ steps.deployment.outputs.page_url }}
+          PAGE_URL: ${{ steps.retry.outputs.page_url || steps.deployment.outputs.page_url }}
         run: |
           fetch() {
             curl --fail --silent --show-error --location --retry 6 --retry-delay 10 \
