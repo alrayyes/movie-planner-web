@@ -1086,17 +1086,20 @@ test.describe("calendar overview", () => {
     await connect(page);
     await openFilters(page);
     await page.locator("#overview-from").fill("2020-01-01");
+    // The one row is on screen already, so wait for the Filter's own answer. Left
+    // in flight, it can be the request held below instead of the re-read.
+    const filtered = page.waitForResponse((response) => response.request().method() === "REPORT");
     await page.getByRole("button", { name: "Filter", exact: true }).click();
-    await expect(page.locator("tbody tr")).toHaveCount(1);
+    await (await filtered).finished();
 
     const release = server.holdNextReport();
     const reread = page.waitForRequest((request) => request.method() === "REPORT");
     await page.evaluate(() => {
       window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
     });
-    await reread;
+    const held = await reread;
     await page.locator("#overview-to").fill("2099-12-31");
-    const answered = page.waitForResponse((response) => response.request().method() === "REPORT");
+    const answered = page.waitForResponse((response) => response.request() === held);
     release();
     await (await answered).finished();
 
