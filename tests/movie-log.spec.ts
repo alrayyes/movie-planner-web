@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, type Route, test } from "@playwright/test";
+import { SIDECAR_UID } from "../src/lib/caldav/ical";
+import { VIEWING_SAVED_EVENT } from "../src/lib/movie-log/log-viewing";
 import { openOptionalIntegrations } from "./support/connect-form";
 import { mockCaldavServer, mockPicklistWriteRejected } from "./support/mock-caldav";
 
@@ -753,6 +755,8 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(dialog.getByRole("button", { name: "Log viewing" })).toBeEnabled();
     await expect(page.locator("#wizard-date")).toHaveValue("2026-02-01");
     expect(server.creates).toHaveLength(0);
+    // #1031: the title is only named for a wizard that has since moved on.
+    await expect(page.getByRole("alert")).not.toContainText("saved.");
   });
 
   // #900: after logging with candidates to choose from, the form gives way to the
@@ -893,16 +897,20 @@ test.describe("log a viewing wizard (header button)", () => {
   });
 
   // #1031: submits, holds the save, then closes and reopens on a new title.
-  async function submitAndReopen(page: Page, answer: (route: Route) => Promise<void>) {
+  async function submitAndReopen(
+    page: Page,
+    answer: (route: Route) => Promise<void>,
+    beforeSubmit: () => Promise<void> = async () => {},
+  ) {
     await connectOnCurrentPage(page);
+    await beforeSubmit();
     let release = () => {};
     const held = new Promise<void>((resolve) => {
       release = resolve;
     });
     await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
-      if (route.request().method() !== "PUT" || !route.request().url().endsWith(".ics")) {
-        return route.fallback();
-      }
+      const url = route.request().url();
+      if (route.request().method() !== "PUT" || url.includes(SIDECAR_UID)) return route.fallback();
       await held;
       await answer(route);
     });
@@ -969,6 +977,90 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(page.locator("#wizard-title")).toHaveValue("Paddington");
     await expect(dialog.getByRole("button", { name: "Dune (1984)" })).toHaveCount(0);
   });
+
+  test("a stale submit still announces and learns, without reporting there", async ({ page }) => {
+    let learned = 0;
+    const dialog = await submitAndReopen(
+      page,
+      (route) => route.fallback(),
+      async () => {
+        await mockPicklistWriteRejected(page, CREDENTIALS["caldav-url"]);
+        page.on("request", (request) => {
+          if (request.method() === "PUT" && request.url().includes(SIDECAR_UID)) learned += 1;
+        });
+        await page.evaluate((name) => {
+          window.addEventListener(name, () => {
+            document.documentElement.dataset.announced = "yes";
+          });
+        }, VIEWING_SAVED_EVENT);
+      },
+    );
+
+    await expect(page.locator("html")).toHaveAttribute("data-announced", "yes");
+    expect(learned).toBe(1);
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+  });
+
+  // #1031: holds one kind of OMDb request across a close and reopen.
+  async function searchAndHold(page: Page, held: "s" | "i", status: 200 | 500) {
+    await connectOnCurrentPage(page, "test-omdb-key");
+    await mockOmdbChoice(page);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let holding = true;
+    await page.route("https://www.omdbapi.com/**", async (route) => {
+      if (!holding || !new URL(route.request().url()).searchParams.has(held)) {
+        return route.fallback();
+      }
+      holding = false;
+      await gate;
+      if (status === 500) return route.fulfill({ status, body: "" });
+      await route.fallback();
+    });
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    const asked = page.waitForRequest((request) => request.url().includes(`&${held}=`));
+    await dialog.getByRole("button", { name: "Search OMDb" }).click();
+    if (held === "i") await dialog.getByRole("button", { name: "Dune (1984)" }).click();
+    await asked;
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Paddington");
+    const finish = async () => {
+      const answered = page.waitForResponse((response) => response.url().includes(`&${held}=`));
+      release();
+      await (await answered).finished();
+      await page.waitForTimeout(500);
+    };
+    return { dialog, finish };
+  }
+
+  test("a match still being fetched leaves a new search alone", async ({ page }) => {
+    const { dialog, finish } = await searchAndHold(page, "i", 200);
+    await dialog.getByRole("button", { name: "Search OMDb" }).click();
+    await expect(dialog.getByRole("button", { name: "Dune (1984)" })).toBeVisible();
+    await finish();
+
+    await expect(page.locator("#wizard-title")).toHaveValue("Paddington");
+    await expect(dialog.getByRole("button", { name: "Dune (1984)" })).toBeVisible();
+  });
+
+  for (const [held, name] of [
+    ["i", "match"],
+    ["s", "search"],
+  ] as const) {
+    test(`a ${name} that fails late says nothing in a reopened wizard`, async ({ page }) => {
+      const { dialog, finish } = await searchAndHold(page, held, 500);
+      await finish();
+
+      await expect(dialog).toBeVisible();
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
+    });
+  }
 
   // #893
   test("logs the viewing and keeps the dialog open to say why when OMDb refuses", async ({
