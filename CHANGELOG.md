@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.5](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.4...movie-planner-web-v1.35.5) (2026-11-29)
+
+
+### Bug Fixes
+
+* **cache:** hand a superseded refresh the latest outcome ([24603e2](https://github.com/alrayyes/movie-planner-web/commit/24603e29856aeb486b704c0b22b447c345ac76b2)), closes [#1002](https://github.com/alrayyes/movie-planner-web/issues/1002)
+* **cache:** hand a superseded refresh the newer answer ([4212c51](https://github.com/alrayyes/movie-planner-web/commit/4212c517cd9abd7ce82d6023d0c40ccfe2f2c09a))
+
 ## [1.35.4](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.3...movie-planner-web-v1.35.4) (2026-11-29)
 
 
