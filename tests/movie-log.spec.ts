@@ -821,6 +821,77 @@ test.describe("log a viewing wizard (header button)", () => {
     expect(server.creates).toHaveLength(1);
   });
 
+  // Logs a viewing and picks a match whose lookup stays unanswered until release().
+  async function pickAndHold(page: Page) {
+    await connectOnCurrentPage(page, "test-omdb-key");
+    await mockOmdbChoice(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route("https://www.omdbapi.com/**", async (route) => {
+      if (new URL(route.request().url()).searchParams.has("i")) await held;
+      await route.fallback();
+    });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.locator("#wizard-title").fill("Dune");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await page.locator("#wizard-date").fill("2026-02-01");
+    await dialog.getByRole("button", { name: "Log viewing" }).click();
+    await dialog.getByRole("button", { name: "Dune (1984)" }).click();
+
+    return { dialog, release };
+  }
+
+  // #1029
+  test("a pick still being attached leaves a reopened wizard alone", async ({ page }) => {
+    const { dialog, release } = await pickAndHold(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Paddington");
+    // The match still has to reach the viewing it was picked for.
+    const attached = page.waitForResponse((response) => response.request().method() === "PUT");
+    release();
+    await (await attached).finished();
+    // The old pick carries on after the update; give it the chance to act.
+    await page.waitForTimeout(500);
+
+    await expect(dialog).toBeVisible();
+    await expect(page.locator("#wizard-title")).toHaveValue("Paddington");
+  });
+
+  test("a pick that fails late says nothing in a reopened wizard", async ({ page }) => {
+    const { dialog, release } = await pickAndHold(page);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await failEventReads(page);
+    const failed = page.waitForResponse((response) => response.status() >= 400);
+    release();
+    await (await failed).finished();
+    await page.waitForTimeout(500);
+
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("continuing without metadata drops a pick still being looked up", async ({ page }) => {
+    const { dialog, release } = await pickAndHold(page);
+    let saves = 0;
+    page.on("request", (request) => {
+      if (request.method() === "PUT") saves += 1;
+    });
+    await dialog.getByRole("button", { name: "Continue without metadata" }).click();
+    await expect(dialog).toBeHidden();
+    const answered = page.waitForResponse((response) => response.url().includes("i=tt0087182"));
+    release();
+    await (await answered).finished();
+    await page.waitForTimeout(500);
+
+    expect(saves).toBe(0);
+  });
+
   // #893
   test("logs the viewing and keeps the dialog open to say why when OMDb refuses", async ({
     page,
