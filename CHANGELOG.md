@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.4](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.3...movie-planner-web-v1.35.4) (2026-11-29)
+
+
+### Bug Fixes
+
+* **overview:** don't store the auto-filled date range with the filter ([4919eb9](https://github.com/alrayyes/movie-planner-web/commit/4919eb9c28f552a19679eda4820ea565dcf74bf9))
+* **overview:** don't store the auto-filled date range with the filter ([041549c](https://github.com/alrayyes/movie-planner-web/commit/041549c6e7a80c2fc3341e002a36520062c06a9a)), closes [#1001](https://github.com/alrayyes/movie-planner-web/issues/1001)
+
 ## [1.35.3](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.2...movie-planner-web-v1.35.3) (2026-11-29)
 
 
