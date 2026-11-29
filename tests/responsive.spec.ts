@@ -127,6 +127,8 @@ test.describe("no horizontal overflow across viewports", () => {
   test("movie details, in view mode and in the edit form", async ({ page }) => {
     await connect(page);
     await page.getByRole("link", { name: "Dune", exact: true }).click();
+    // The overview has a "Delete Dune" button too, so wait for the page first.
+    await page.waitForURL(/\/movie\/\?uid=/);
     await expect(page.getByRole("button", { name: "Delete" })).toBeVisible();
     await atEachViewport(page, (viewport) =>
       assertNoHorizontalOverflow(page, `${viewport} details, view mode`),
