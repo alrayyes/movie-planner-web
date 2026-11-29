@@ -1062,6 +1062,41 @@ test.describe("log a viewing wizard (header button)", () => {
     });
   }
 
+  // #1035
+  test("a medium save that fails late says nothing in a reopened wizard", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    await mockPicklistWriteRejected(page, CREDENTIALS["caldav-url"]);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+      const request = route.request();
+      if (request.method() === "PUT" && request.url().includes(SIDECAR_UID)) await gate;
+      await route.fallback();
+    });
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByRole("button", { name: "Add medium" }).click();
+    await page.locator("#wizard-add-medium-name").fill("Netflix");
+    const saving = page.waitForRequest((request) => request.method() === "PUT");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await saving;
+    // Closes the wizard itself, whatever panel is open inside it.
+    await dialog.evaluate((element: HTMLDialogElement) => element.close());
+    await expect(dialog).toBeHidden();
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    const answered = page.waitForResponse((response) => response.request().method() === "PUT");
+    release();
+    await (await answered).finished();
+    await page.waitForTimeout(500);
+
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+  });
+
   // #893
   test("logs the viewing and keeps the dialog open to say why when OMDb refuses", async ({
     page,
