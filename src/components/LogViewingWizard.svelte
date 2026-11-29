@@ -250,7 +250,10 @@ async function learnFromViewing(loggedMedium: string, loggedVenue: string | unde
 // one-place-resets-it pattern every other dialog in this app already
 // uses (MediumPicker's resetAddMediumDialog, VenuePicker's resetForm,
 // LogViewingForm's own resetSearchDialog).
+// #1029: counts resets, so work started before one can tell it's stale.
+let session = 0;
 function resetWizard() {
+	session += 1;
 	step = 1;
 	title = "";
 	selectedOmdbMatch = undefined;
@@ -363,6 +366,10 @@ let loggedViewing = $state<LoggedViewing | undefined>();
 function showOmdbPicker(candidates: OmdbCandidate[]) {
 	if (!pickerArea || !credentials) return;
 	const activeCredentials = credentials;
+	// #1029: a close and reopen mid-pick resets the wizard. The pick still has to
+	// write to its own viewing, but must leave the new session alone.
+	const pickerSession = session;
+	const viewing = loggedViewing;
 	pickerArea.replaceChildren(
 		buildOmdbPicker(
 			candidates,
@@ -375,17 +382,18 @@ function showOmdbPicker(candidates: OmdbCandidate[]) {
 					);
 					if (metadata) {
 						const tmdbFields = await enrichWithTmdb(activeCredentials.tmdbApiKey, metadata.imdbId);
-						if (loggedViewing) {
-							await updateViewing(caldavConfig(), loggedViewing.uid, {
-								...loggedViewing,
+						if (viewing) {
+							await updateViewing(caldavConfig(), viewing.uid, {
+								...viewing,
 								...metadata,
 								...tmdbFields,
 							});
 							window.dispatchEvent(new Event(VIEWING_SAVED_EVENT));
 						}
 					}
-					dialogEl?.close();
+					if (session === pickerSession) dialogEl?.close();
 				} catch (error) {
+					if (session !== pickerSession) return;
 					// #1019: the viewing is already logged. Closing would wipe this
 					// message, so keep the picker up for a retry.
 					formError =
