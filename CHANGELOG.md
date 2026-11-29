@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.35.9](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.8...movie-planner-web-v1.35.9) (2026-11-29)
+
+
+### Bug Fixes
+
+* **caldav:** block a save when the event can't be read first ([ed75bcd](https://github.com/alrayyes/movie-planner-web/commit/ed75bcdd520cd8af92c2b6f7bd2f46cf84ce87fd))
+* **caldav:** block a save when the event can't be read first ([284d454](https://github.com/alrayyes/movie-planner-web/commit/284d454e611e17a09b266a7147b0c530b3ee24e3)), closes [#1019](https://github.com/alrayyes/movie-planner-web/issues/1019)
+* **log:** keep the match picker when attaching a match fails ([32fe55f](https://github.com/alrayyes/movie-planner-web/commit/32fe55f92dafb1833456dbe64fefbd2cb3ec0b05))
+
 ## [1.35.8](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.7...movie-planner-web-v1.35.8) (2026-11-29)
 
 
