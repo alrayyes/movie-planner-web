@@ -25,11 +25,15 @@ describe("addVenues", () => {
   });
 
   test("fills in what a listed venue lacks, without overwriting anything", () => {
-    const listed = { media: [], venues: [{ name: "Eye", city: "Amsterdam", country: undefined }] };
+    const eye = { name: "Eye", city: "Amsterdam", country: undefined };
+    const listed = { media: [], venues: [eye, { name: "De Munt" }] };
 
     const next = addVenues([{ name: "Eye", city: "Elsewhere", country: "NL" }])(listed);
 
-    expect(next.venues).toEqual([{ name: "Eye", city: "Amsterdam", country: "NL" }]);
+    expect(next.venues).toEqual([
+      { name: "Eye", city: "Amsterdam", country: "NL" },
+      { name: "De Munt" },
+    ]);
   });
 
   test("leaves the lists alone when all are already there", () => {
@@ -42,6 +46,14 @@ describe("replaceVenue", () => {
     const next = replaceVenue({ name: "Tuschinski", city: "Amsterdam" })(LISTS);
 
     expect(next.venues).toEqual([{ name: "Tuschinski", city: "Amsterdam" }, { name: "De Munt" }]);
+  });
+
+  test("overwrites details the listed venue already has", () => {
+    const listed = { media: [], venues: [{ name: "Eye", city: "Rotterdam" }, { name: "De Munt" }] };
+
+    const next = replaceVenue({ name: "Eye", city: "Amsterdam" })(listed);
+
+    expect(next.venues).toEqual([{ name: "Eye", city: "Amsterdam" }, { name: "De Munt" }]);
   });
 
   test("adds the venue when the list read doesn't have it", () => {
