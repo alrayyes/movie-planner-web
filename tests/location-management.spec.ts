@@ -1017,6 +1017,28 @@ test.describe("structured medium picklist", () => {
 // #519: #452 shipped an "Add venue" form but no way back into an
 // already-known entry to fill in what's missing or fix what's wrong —
 // deleting and re-adding under the same name was the only workaround.
+// #1042: the panel sits inside the log form, so Enter in one of its fields
+// submitted that form and logged a viewing.
+test.describe("Enter in the venue panel on the log form", () => {
+  for (const field of ["name", "city", "geo-search"]) {
+    test(`logs nothing from the ${field} field`, async ({ page }) => {
+      const server = await connect(page, { media: ["cinema"], venues: [] });
+      await page.goto("/log");
+      await page.locator("#log-title").fill("Dune");
+      await page.locator("#log-date").fill("2026-02-01");
+      await page.getByRole("button", { name: "Add venue" }).click();
+      const input = page.locator(`#log-add-venue-${field}`);
+      await input.fill("De Munt");
+      await input.press("Enter");
+      // An implicit submit would have written by now.
+      await page.waitForTimeout(500);
+
+      expect(server.creates).toHaveLength(0);
+      await expect(page.getByRole("dialog", { name: "Add a new venue" })).toBeVisible();
+    });
+  }
+});
+
 // #1038: the panel must not wait for the list save. Whatever it does after
 // that wait can land in a form that has been reset in the meantime.
 test.describe("a venue panel while its list save is still running", () => {

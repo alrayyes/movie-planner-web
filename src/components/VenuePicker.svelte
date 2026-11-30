@@ -350,6 +350,11 @@ title/fields swapping on editingVenue. -->
     if (event.target === venueDialogEl) venueDialogEl?.close();
   }}
   onclose={resetForm}
+  onkeydown={(event) => {
+    // #1042: this dialog sits inside the log and edit forms, so Enter in a
+    // field here would submit the outer one. Buttons keep their Enter.
+    if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+  }}
 >
   <div class="flex flex-col gap-3">
     <h2 class="text-base font-semibold text-slate-900 dark:text-slate-100">
