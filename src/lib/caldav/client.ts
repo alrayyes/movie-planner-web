@@ -333,16 +333,26 @@ export async function getPicklists(config: CaldavConfig): Promise<Picklists> {
   return parsePicklistsFromVJournal(raw);
 }
 
+// #1041: every write replaces the whole list, so they go out one at a time, in
+// call order. Sent together, an older one could land last and win.
+let lastPicklistWrite: Promise<unknown> = Promise.resolve();
+
 export async function updatePicklists(config: CaldavConfig, picklists: Picklists): Promise<void> {
   validateCaldavConfig(config);
+  const body = serializePicklistsToVJournal(picklists);
 
-  const response = await boundedFetch(resourceUrl(config, SIDECAR_UID), {
-    method: "PUT",
-    headers: {
-      Authorization: authHeader(config),
-      "Content-Type": "text/calendar; charset=utf-8",
-    },
-    body: serializePicklistsToVJournal(picklists),
+  const write = lastPicklistWrite.then(async () => {
+    const response = await boundedFetch(resourceUrl(config, SIDECAR_UID), {
+      method: "PUT",
+      headers: {
+        Authorization: authHeader(config),
+        "Content-Type": "text/calendar; charset=utf-8",
+      },
+      body,
+    });
+    await assertOk(response, "saving the picklist sidecar");
   });
-  await assertOk(response, "saving the picklist sidecar");
+  // A failed write must not stop the ones queued behind it.
+  lastPicklistWrite = write.catch(() => {});
+  return write;
 }
