@@ -338,32 +338,46 @@ export async function getPicklists(config: CaldavConfig): Promise<Picklists> {
   return parsePicklistsFromVJournal(raw);
 }
 
+async function applyPicklistChanges(config: CaldavConfig, changes: PicklistChange[]) {
+  const response = await fetchPicklists(config);
+  // Unlike getPicklists, only a missing sidecar counts as empty here: writing
+  // over one that merely failed to read would lose it.
+  if (response.status !== 404) await assertOk(response, "reading the picklist sidecar");
+  const current = parsePicklistsFromVJournal(response.ok ? await readBoundedText(response) : null);
+  const next = changes.reduce((lists, change) => change(lists), current);
+  if (next === current) return;
+
+  const saved = await boundedFetch(resourceUrl(config, SIDECAR_UID), {
+    method: "PUT",
+    headers: {
+      Authorization: authHeader(config),
+      "Content-Type": "text/calendar; charset=utf-8",
+    },
+    body: serializePicklistsToVJournal(next),
+  });
+  await assertOk(saved, "saving the picklist sidecar");
+}
+
 // #1041: every write replaces the whole list, so each one reads what is there
 // and applies its change to that, one at a time. Writing the caller's own copy
 // would drop whatever that copy hadn't seen.
 let lastPicklistWrite: Promise<unknown> = Promise.resolve();
+// Changes that failed to save, per calendar, to go out with the next one.
+const unsavedChanges = new Map<string, PicklistChange[]>();
 
 export async function updatePicklists(config: CaldavConfig, change: PicklistChange): Promise<void> {
   validateCaldavConfig(config);
 
+  const calendar = JSON.stringify([config.baseUrl, config.username]);
   const write = lastPicklistWrite.then(async () => {
-    const response = await fetchPicklists(config);
-    // Unlike getPicklists, only a missing sidecar counts as empty here: writing
-    // over one that merely failed to read would lose it.
-    if (response.status !== 404) await assertOk(response, "reading the picklist sidecar");
-    const current = parsePicklistsFromVJournal(
-      response.ok ? await readBoundedText(response) : null,
-    );
-
-    const saved = await boundedFetch(resourceUrl(config, SIDECAR_UID), {
-      method: "PUT",
-      headers: {
-        Authorization: authHeader(config),
-        "Content-Type": "text/calendar; charset=utf-8",
-      },
-      body: serializePicklistsToVJournal(change(current)),
-    });
-    await assertOk(saved, "saving the picklist sidecar");
+    const changes = [...(unsavedChanges.get(calendar) ?? []), change];
+    try {
+      await applyPicklistChanges(config, changes);
+      unsavedChanges.delete(calendar);
+    } catch (error) {
+      unsavedChanges.set(calendar, changes);
+      throw error;
+    }
   });
   // A failed write must not stop the ones queued behind it.
   lastPicklistWrite = write.catch(() => {});

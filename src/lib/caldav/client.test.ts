@@ -524,8 +524,9 @@ describe("sidecar picklists", () => {
 
   test("updatePicklists reads the sidecar at its well-known UID, then PUTs the change", async () => {
     const server = sidecarServer({ media: ["cinema"], venues: [] });
+    const config = { ...CONFIG, username: "reads-then-writes" };
 
-    await updatePicklists(CONFIG, addMedium("VHS"));
+    await updatePicklists(config, addMedium("VHS"));
 
     expect(server.calls.map((call) => call.method)).toEqual(["GET", "PUT"]);
     for (const call of server.calls) expect(call.url).toContain("movie-planner-web-config.ics");
@@ -564,7 +565,9 @@ describe("overlapping picklist writes", () => {
     expect(server.lists().media).toEqual(["cinema", "Netflix", "VHS"]);
   });
 
-  test("still write the newer change after the older write fails", async () => {
+  // Each of these needs a calendar of its own: a failed change is kept for it.
+  test("send a failed change again, along with the next one", async () => {
+    const config = { ...CONFIG, username: "after-a-failure" };
     const server = sidecarServer();
     const working = globalThis.fetch;
     let failures = 1;
@@ -573,18 +576,46 @@ describe("overlapping picklist writes", () => {
       return working(url, init);
     }) as unknown as typeof fetch;
 
-    const first = updatePicklists(CONFIG, addMedium("Netflix"));
-    const second = updatePicklists(CONFIG, addMedium("VHS"));
+    const first = updatePicklists(config, addMedium("Netflix"));
+    const second = updatePicklists(config, addMedium("VHS"));
 
     await expect(first).rejects.toBeInstanceOf(CaldavRequestFailedError);
     await second;
+    expect(server.lists().media).toEqual(["Netflix", "VHS"]);
+
+    // Once written it is not sent a third time.
+    await updatePicklists(config, () => ({ media: [], venues: [] }));
+    await updatePicklists(config, addMedium("cinema"));
+    expect(server.lists().media).toEqual(["cinema"]);
+  });
+
+  test("don't carry a failed change over to another calendar", async () => {
+    recordFetch(() => new Response("", { status: 500 }));
+    await expect(
+      updatePicklists({ ...CONFIG, username: "one" }, addMedium("Netflix")),
+    ).rejects.toBeInstanceOf(CaldavRequestFailedError);
+    const server = sidecarServer();
+
+    await updatePicklists({ ...CONFIG, username: "two" }, addMedium("VHS"));
+
     expect(server.lists().media).toEqual(["VHS"]);
+  });
+
+  test("write nothing when the change adds nothing", async () => {
+    const config = { ...CONFIG, username: "nothing-new" };
+    const server = sidecarServer({ media: ["cinema"], venues: [] });
+
+    await updatePicklists(config, addMedium("cinema"));
+
+    expect(server.calls.map((call) => call.method)).toEqual(["GET"]);
   });
 
   test("write nothing when the lists can't be read first", async () => {
     const calls = recordFetch(() => new Response("", { status: 500, statusText: "Boom" }));
 
-    const error = await updatePicklists(CONFIG, addMedium("VHS")).catch((e) => e);
+    const config = { ...CONFIG, username: "unreadable" };
+
+    const error = await updatePicklists(config, addMedium("VHS")).catch((e) => e);
 
     expect(calls.map((call) => call.init.method)).toEqual(["GET"]);
     expect(error.message).toBe(

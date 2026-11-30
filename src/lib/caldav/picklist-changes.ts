@@ -10,13 +10,29 @@ export function addMedium(name: string): PicklistChange {
     current.media.includes(name) ? current : { ...current, media: [...current.media, name] };
 }
 
+// A venue that is already listed only gains what it was missing, so details
+// typed against an out-of-date list aren't dropped.
 export function addVenues(entries: VenueEntry[]): PicklistChange {
-  return (current) => {
-    const added = entries.filter(
-      (entry) => !current.venues.some((existing) => existing.name === entry.name),
-    );
-    return added.length ? { ...current, venues: [...current.venues, ...added] } : current;
+  return (current) => entries.reduce(addVenue, current);
+}
+
+function addVenue(current: Picklists, entry: VenueEntry): Picklists {
+  const listed = current.venues.find((existing) => existing.name === entry.name);
+  if (!listed) return { ...current, venues: [...current.venues, entry] };
+
+  const filled: VenueEntry = { ...entry, ...withoutUndefined(listed) };
+  const gained = Object.keys(withoutUndefined(filled)).length;
+  if (gained === Object.keys(withoutUndefined(listed)).length) return current;
+  return {
+    ...current,
+    venues: current.venues.map((existing) => (existing === listed ? filled : existing)),
   };
+}
+
+function withoutUndefined(entry: VenueEntry): VenueEntry {
+  return Object.fromEntries(
+    Object.entries(entry).filter(([, value]) => value !== undefined),
+  ) as VenueEntry;
 }
 
 export function replaceVenue(entry: VenueEntry): PicklistChange {

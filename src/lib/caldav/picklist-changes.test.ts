@@ -19,9 +19,17 @@ describe("addMedium", () => {
 
 describe("addVenues", () => {
   test("appends only the venues that aren't listed yet", () => {
-    const next = addVenues([{ name: "De Munt", city: "Elsewhere" }, { name: "Eye" }])(LISTS);
+    const next = addVenues([{ name: "De Munt" }, { name: "Eye" }])(LISTS);
 
     expect(next.venues).toEqual([...LISTS.venues, { name: "Eye" }]);
+  });
+
+  test("fills in what a listed venue lacks, without overwriting anything", () => {
+    const listed = { media: [], venues: [{ name: "Eye", city: "Amsterdam", country: undefined }] };
+
+    const next = addVenues([{ name: "Eye", city: "Elsewhere", country: "NL" }])(listed);
+
+    expect(next.venues).toEqual([{ name: "Eye", city: "Amsterdam", country: "NL" }]);
   });
 
   test("leaves the lists alone when all are already there", () => {
