@@ -77,7 +77,22 @@ let formError = $state("");
 let skippedNotice = $state("");
 // #1034: saves that failed with no session left to show them. resetWizard leaves
 // these alone, so only dismissing one removes it.
-const lostSaves = $state<{ message: string }[]>([]);
+const lostSaves = $state<{ message: string; blocked: boolean }[]>([]);
+// #1049: an alert added behind another modal dialog is inert, so never announced.
+function behindModal() {
+	return [...document.querySelectorAll("dialog:modal")].some((dialog) => dialog !== dialogEl);
+}
+function reportLostSave(message: string) {
+	lostSaves.push({ message, blocked: behindModal() });
+}
+// #1049: a fresh object makes the keyed each mount a new alert, which is announced.
+// biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
+function reannounceLostSaves() {
+	if (behindModal()) return;
+	for (const [index, { message, blocked }] of lostSaves.entries()) {
+		if (blocked) lostSaves[index] = { message, blocked: false };
+	}
+}
 // #1034: says where to show them, as an open modal makes the rest of the page inert.
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let dialogOpen = $state(false);
@@ -164,7 +179,7 @@ async function savePicklists(
 			formError = error instanceof Error ? error.message : fallbackMessage;
 		} else {
 			const detail = error instanceof Error ? ` ${error.message}` : "";
-			lostSaves.push({ message: `${fallbackMessage}${detail}` });
+			reportLostSave(`${fallbackMessage}${detail}`);
 		}
 	}
 }
@@ -458,7 +473,7 @@ async function handleSubmit() {
 		// #1031: still reported when stale, by name, or the viewing is lost unnoticed.
 		// #1034: outside formError, which a closed or reset wizard doesn't keep.
 		if (submitSession === session) formError = message;
-		else lostSaves.push({ message: `“${loggedTitle}” wasn’t saved. ${message}` });
+		else reportLostSave(`“${loggedTitle}” wasn’t saved. ${message}`);
 	}
 }
 
@@ -501,6 +516,9 @@ async function openWizard() {
 }
 window.addEventListener(OPEN_LOG_VIEWING_WIZARD_EVENT, () => void openWizard());
 </script>
+
+<!-- #1049: close doesn't bubble, so capture it. -->
+<svelte:document onclosecapture={reannounceLostSaves} />
 
 {#snippet lostSaveToasts()}
   {#each lostSaves as lost (lost)}
