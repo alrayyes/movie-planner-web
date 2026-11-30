@@ -1,5 +1,12 @@
 <script lang="ts">
 import { getPicklists, updatePicklists, updateViewing } from "../lib/caldav/client";
+import {
+	addMedium,
+	addVenues,
+	learnPicklists,
+	type PicklistChange,
+	replaceVenue,
+} from "../lib/caldav/picklist-changes";
 import type { CaldavConfig, LoggedViewing, Picklists, VenueEntry } from "../lib/caldav/types";
 import { listAllViewings } from "../lib/caldav/viewings-source";
 import { CREDENTIALS_CONNECTED_EVENT, getCredentialsStore } from "../lib/credentials/store";
@@ -144,9 +151,13 @@ window.addEventListener(CREDENTIALS_CONNECTED_EVENT, () => {
 // never remembered anything, with nothing on screen to explain why.
 // #1035, #1045: a failure arriving after a reset is reported as a lost save,
 // not as the new session's error.
-async function savePicklists(fallbackMessage: string, startSession = session) {
+async function savePicklists(
+	change: PicklistChange,
+	fallbackMessage: string,
+	startSession = session,
+) {
 	try {
-		await updatePicklists(caldavConfig(), picklists);
+		await updatePicklists(caldavConfig(), change);
 	} catch (error) {
 		if (startSession === session) {
 			formError = error instanceof Error ? error.message : fallbackMessage;
@@ -164,26 +175,23 @@ async function savePicklists(fallbackMessage: string, startSession = session) {
 // not in what they do.
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleAddMedium(name: string) {
-	const next = { ...picklists, media: [...picklists.media, name] };
-	picklists = next;
-	await savePicklists("Failed to save your medium list.");
+	const change = addMedium(name);
+	picklists = change(picklists);
+	await savePicklists(change, "Failed to save your medium list.");
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleAddVenue(entry: VenueEntry) {
-	const next = { ...picklists, venues: [...picklists.venues, entry] };
-	picklists = next;
-	await savePicklists("Failed to save your venue list.");
+	const change = addVenues([entry]);
+	picklists = change(picklists);
+	await savePicklists(change, "Failed to save your venue list.");
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleEditVenue(entry: VenueEntry) {
-	const next = {
-		...picklists,
-		venues: picklists.venues.map((existing) => (existing.name === entry.name ? entry : existing)),
-	};
-	picklists = next;
-	await savePicklists("Failed to save your venue list.");
+	const change = replaceVenue(entry);
+	picklists = change(picklists);
+	await savePicklists(change, "Failed to save your venue list.");
 }
 
 // #636/#646: a full listViewings() scan (importCheckRange's whole-history
@@ -212,12 +220,9 @@ async function loadMissingVenues() {
 // (VenuePicker.svelte's own missingVenueToEntry), not a bare name.
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleBulkAddVenues(entries: VenueEntry[]) {
-	const next = {
-		...picklists,
-		venues: [...picklists.venues, ...entries],
-	};
-	picklists = next;
-	await savePicklists("Failed to save your venue list.");
+	const change = addVenues(entries);
+	picklists = change(picklists);
+	await savePicklists(change, "Failed to save your venue list.");
 	missingVenues = venuesMissingFromPicklist(cachedViewingsForBackfill ?? [], picklists.venues);
 }
 
@@ -226,19 +231,11 @@ async function learnFromViewing(
 	loggedVenue: string | undefined,
 	submitSession: number,
 ) {
-	let changed = false;
-	let next = picklists;
-	if (loggedMedium && !next.media.includes(loggedMedium)) {
-		next = { ...next, media: [...next.media, loggedMedium] };
-		changed = true;
-	}
-	if (loggedVenue && !next.venues.some((entry) => entry.name === loggedVenue)) {
-		next = { ...next, venues: [...next.venues, { name: loggedVenue }] };
-		changed = true;
-	}
-	if (!changed) return;
+	const change = learnPicklists(loggedMedium, loggedVenue);
+	const next = change(picklists);
+	if (next === picklists) return;
 	picklists = next;
-	await savePicklists("Failed to save your venue/medium list.", submitSession);
+	await savePicklists(change, "Failed to save your venue/medium list.", submitSession);
 }
 
 // #603: fires on every close — Cancel, Esc, clicking outside, or the

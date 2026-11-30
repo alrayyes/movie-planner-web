@@ -8,6 +8,7 @@ import {
 	updatePicklists,
 	updateViewing,
 } from "../lib/caldav/client";
+import { addMedium, addVenues, replaceVenue } from "../lib/caldav/picklist-changes";
 import type {
 	CaldavConfig,
 	LoggedViewing,
@@ -254,10 +255,10 @@ async function loadPicklists() {
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleAddMedium(name: string) {
 	if (!config) return;
-	const next = { ...picklists, media: [...picklists.media, name] };
-	picklists = next;
+	const change = addMedium(name);
+	picklists = change(picklists);
 	try {
-		await updatePicklists(config, next);
+		await updatePicklists(config, change);
 	} catch (error) {
 		// Best-effort — the next attempt just re-adds it, not worth
 		// failing the edit on — but #656: this used to fail silently,
@@ -273,10 +274,10 @@ async function handleAddMedium(name: string) {
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleAddVenue(entry: VenueEntry) {
 	if (!config) return;
-	const next = { ...picklists, venues: [...picklists.venues, entry] };
-	picklists = next;
+	const change = addVenues([entry]);
+	picklists = change(picklists);
 	try {
-		await updatePicklists(config, next);
+		await updatePicklists(config, change);
 	} catch (error) {
 		// Best-effort, same as handleAddMedium above — see its #656
 		// comment for why this no longer fails silently.
@@ -289,13 +290,10 @@ async function handleAddVenue(entry: VenueEntry) {
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleEditVenue(entry: VenueEntry) {
 	if (!config) return;
-	const next = {
-		...picklists,
-		venues: picklists.venues.map((existing) => (existing.name === entry.name ? entry : existing)),
-	};
-	picklists = next;
+	const change = replaceVenue(entry);
+	picklists = change(picklists);
 	try {
-		await updatePicklists(config, next);
+		await updatePicklists(config, change);
 	} catch (error) {
 		// Best-effort, same as handleAddMedium above — see its #656
 		// comment for why this no longer fails silently.
@@ -331,13 +329,10 @@ async function loadMissingVenues() {
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleBulkAddVenues(entries: VenueEntry[]) {
 	if (!config) return;
-	const next = {
-		...picklists,
-		venues: [...picklists.venues, ...entries],
-	};
-	picklists = next;
+	const change = addVenues(entries);
+	picklists = change(picklists);
 	try {
-		await updatePicklists(config, next);
+		await updatePicklists(config, change);
 	} catch (error) {
 		// Best-effort, same as handleAddMedium above — see its #656
 		// comment for why this no longer fails silently.

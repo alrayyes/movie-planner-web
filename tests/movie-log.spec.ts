@@ -1157,6 +1157,44 @@ test.describe("log a viewing wizard (header button)", () => {
     });
   }
 
+  // #1041
+  test("a medium added in a reopened wizard keeps one still being saved", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const written: string[] = [];
+    await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+      const request = route.request();
+      if (request.method() === "PUT" && request.url().includes(SIDECAR_UID)) {
+        written.push(request.postData() ?? "");
+        await gate;
+      }
+      await route.fallback();
+    });
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    const addMedium = async (name: string) => {
+      await page.getByRole("button", { name: "Log a viewing" }).click();
+      await page.locator("#wizard-title").fill("Dune");
+      await dialog.getByRole("button", { name: "Next" }).click();
+      await dialog.getByRole("button", { name: "Add medium" }).click();
+      await page.locator("#wizard-add-medium-name").fill(name);
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+    };
+
+    await addMedium("Netflix");
+    await expect.poll(() => written.length).toBe(1);
+    await dialog.evaluate((element: HTMLDialogElement) => element.close());
+    await expect(page.locator("#wizard-title")).toHaveValue("");
+    await addMedium("VHS");
+    release();
+
+    await expect.poll(() => written.length).toBe(2);
+    expect(written[1]).toContain("Netflix");
+    expect(written[1]).toContain("VHS");
+  });
+
   // #1038
   for (const kind of ["medium", "venue"] as const) {
     test(`a ${kind} save that finishes late keeps a reopened wizard's selection`, async ({

@@ -1,5 +1,6 @@
 <script lang="ts">
 import { getPicklists, updatePicklists, updateViewing } from "../lib/caldav/client";
+import { addMedium, addVenues, learnPicklists, replaceVenue } from "../lib/caldav/picklist-changes";
 import type { CaldavConfig, LoggedViewing, Picklists, VenueEntry } from "../lib/caldav/types";
 import { listAllViewings } from "../lib/caldav/viewings-source";
 import { getCredentialsStore } from "../lib/credentials/store";
@@ -119,20 +120,12 @@ init();
 // "Add venue" dialog are what add a genuinely new one, via
 // handleAddMedium/handleAddVenue below.
 async function learnFromViewing(medium: string, venue: string | undefined) {
-	let changed = false;
-	let next = picklists;
-	if (medium && !next.media.includes(medium)) {
-		next = { ...next, media: [...next.media, medium] };
-		changed = true;
-	}
-	if (venue && !next.venues.some((entry) => entry.name === venue)) {
-		next = { ...next, venues: [...next.venues, { name: venue }] };
-		changed = true;
-	}
-	if (!changed) return;
+	const change = learnPicklists(medium, venue);
+	const next = change(picklists);
+	if (next === picklists) return;
 	picklists = next;
 	try {
-		await updatePicklists(caldavConfig(), picklists);
+		await updatePicklists(caldavConfig(), change);
 	} catch (error) {
 		// Best-effort — the next log attempt just re-learns it, not worth
 		// failing on — but #656: this used to fail silently, which for a
@@ -147,10 +140,10 @@ async function learnFromViewing(medium: string, venue: string | undefined) {
 // inside MediumPicker itself), same reasoning as handleAddVenue below.
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleAddMedium(name: string) {
-	const next = { ...picklists, media: [...picklists.media, name] };
-	picklists = next;
+	const change = addMedium(name);
+	picklists = change(picklists);
 	try {
-		await updatePicklists(caldavConfig(), picklists);
+		await updatePicklists(caldavConfig(), change);
 	} catch (error) {
 		// Best-effort, same as learnFromViewing above — see its #656
 		// comment for why this no longer fails silently.
@@ -164,10 +157,10 @@ async function handleAddMedium(name: string) {
 // `config` state), same as learnFromViewing above.
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleAddVenue(entry: VenueEntry) {
-	const next = { ...picklists, venues: [...picklists.venues, entry] };
-	picklists = next;
+	const change = addVenues([entry]);
+	picklists = change(picklists);
 	try {
-		await updatePicklists(caldavConfig(), picklists);
+		await updatePicklists(caldavConfig(), change);
 	} catch (error) {
 		// Best-effort, same as learnFromViewing above — see its #656
 		// comment for why this no longer fails silently.
@@ -176,19 +169,17 @@ async function handleAddVenue(entry: VenueEntry) {
 }
 
 // #519: VenuePicker's own "Edit venue" submission — replaces the
-// matching entry by name, in place, rather than appending. Past
+// matching entry by name, in place, rather than appending (#1041: unless
+// the server's list no longer has it). Past
 // viewings already keep their own copy of city/country/geo/address
 // from whenever they were logged (see the city/country/geo lines
 // below), so this never rewrites them retroactively.
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleEditVenue(entry: VenueEntry) {
-	const next = {
-		...picklists,
-		venues: picklists.venues.map((existing) => (existing.name === entry.name ? entry : existing)),
-	};
-	picklists = next;
+	const change = replaceVenue(entry);
+	picklists = change(picklists);
 	try {
-		await updatePicklists(caldavConfig(), picklists);
+		await updatePicklists(caldavConfig(), change);
 	} catch (error) {
 		// Best-effort, same as learnFromViewing above — see its #656
 		// comment for why this no longer fails silently.
@@ -223,13 +214,10 @@ async function loadMissingVenues() {
 // (VenuePicker.svelte's own missingVenueToEntry), not a bare name.
 // biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 async function handleBulkAddVenues(entries: VenueEntry[]) {
-	const next = {
-		...picklists,
-		venues: [...picklists.venues, ...entries],
-	};
-	picklists = next;
+	const change = addVenues(entries);
+	picklists = change(picklists);
 	try {
-		await updatePicklists(caldavConfig(), picklists);
+		await updatePicklists(caldavConfig(), change);
 	} catch (error) {
 		// Best-effort, same as learnFromViewing above — see its #656
 		// comment for why this no longer fails silently.

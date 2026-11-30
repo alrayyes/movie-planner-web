@@ -16,8 +16,13 @@ import {
   CaldavRequestTimeoutError,
   InvalidCaldavUrlError,
 } from "./errors";
-import { serializePicklistsToVJournal, serializeViewingToVEvent } from "./ical";
-import type { CaldavConfig, NewViewing } from "./types";
+import {
+  parsePicklistsFromVJournal,
+  serializePicklistsToVJournal,
+  serializeViewingToVEvent,
+} from "./ical";
+import { addMedium } from "./picklist-changes";
+import type { CaldavConfig, NewViewing, Picklists } from "./types";
 
 const CONFIG: CaldavConfig = {
   baseUrl: "https://caldav.example.com/calendars/me/movies/",
@@ -517,57 +522,74 @@ describe("sidecar picklists", () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 
-  test("updatePicklists PUTs the serialized sidecar to its well-known UID", async () => {
-    const fetchMock = mock(async (url: string, init: RequestInit) => {
-      expect(url).toContain("movie-planner-web-config.ics");
-      expect(init.method).toBe("PUT");
-      return new Response("", { status: 204 });
-    });
-    globalThis.fetch = fetchMock as unknown as typeof fetch;
+  test("updatePicklists reads the sidecar at its well-known UID, then PUTs the change", async () => {
+    const server = sidecarServer({ media: ["cinema"], venues: [] });
 
-    await updatePicklists(CONFIG, { media: ["cinema"], venues: [] });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await updatePicklists(CONFIG, addMedium("VHS"));
+
+    expect(server.calls.map((call) => call.method)).toEqual(["GET", "PUT"]);
+    for (const call of server.calls) expect(call.url).toContain("movie-planner-web-config.ics");
+    expect(server.lists().media).toEqual(["cinema", "VHS"]);
   });
 });
 
-// #1041: each write replaces the whole list, so an older one landing last
-// would drop whatever the newer one added.
+// A sidecar that remembers what was written to it, starting out missing when
+// there are no lists yet.
+function sidecarServer(initial?: Picklists, delays: number[] = []) {
+  let stored = initial ? serializePicklistsToVJournal(initial) : null;
+  const calls: { method: string; url: string }[] = [];
+  globalThis.fetch = (async (url: string, init: RequestInit) => {
+    calls.push({ method: String(init.method), url });
+    if (init.method === "GET") {
+      return stored ? new Response(stored) : new Response("", { status: 404 });
+    }
+    await new Promise((resolve) => setTimeout(resolve, delays.shift() ?? 0));
+    stored = String(init.body);
+    return new Response(null, { status: 204 });
+  }) as unknown as typeof fetch;
+  return { calls, lists: () => parsePicklistsFromVJournal(stored) };
+}
+
+// #1041: each write replaces the whole list, so one built from a list that
+// lacks another's entry, or landing before it, would drop that entry.
 describe("overlapping picklist writes", () => {
-  test("keep the newer list when the older write is the slower one", async () => {
-    let stored = "";
-    let delay = 20;
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      const wait = delay;
-      delay = 0;
-      await new Promise((resolve) => setTimeout(resolve, wait));
-      stored = String(init.body);
-      return new Response(null, { status: 204 });
-    }) as unknown as typeof fetch;
+  test("keep both entries when neither change knows of the other", async () => {
+    const server = sidecarServer({ media: ["cinema"], venues: [] }, [20]);
 
     await Promise.all([
-      updatePicklists(CONFIG, { media: ["cinema"], venues: [] }),
-      updatePicklists(CONFIG, { media: ["cinema", "VHS"], venues: [] }),
+      updatePicklists(CONFIG, addMedium("Netflix")),
+      updatePicklists(CONFIG, addMedium("VHS")),
     ]);
 
-    expect(stored).toContain("VHS");
+    expect(server.lists().media).toEqual(["cinema", "Netflix", "VHS"]);
   });
 
-  test("still write the newer list after the older write fails", async () => {
-    let status = 500;
-    let stored = "";
-    globalThis.fetch = (async (_url: string, init: RequestInit) => {
-      const answer = status;
-      status = 204;
-      if (answer === 204) stored = String(init.body);
-      return new Response(null, { status: answer });
+  test("still write the newer change after the older write fails", async () => {
+    const server = sidecarServer();
+    const working = globalThis.fetch;
+    let failures = 1;
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      if (init.method === "PUT" && failures-- > 0) return new Response(null, { status: 500 });
+      return working(url, init);
     }) as unknown as typeof fetch;
 
-    const first = updatePicklists(CONFIG, { media: ["cinema"], venues: [] });
-    const second = updatePicklists(CONFIG, { media: ["cinema", "VHS"], venues: [] });
+    const first = updatePicklists(CONFIG, addMedium("Netflix"));
+    const second = updatePicklists(CONFIG, addMedium("VHS"));
 
     await expect(first).rejects.toBeInstanceOf(CaldavRequestFailedError);
     await second;
-    expect(stored).toContain("VHS");
+    expect(server.lists().media).toEqual(["VHS"]);
+  });
+
+  test("write nothing when the lists can't be read first", async () => {
+    const calls = recordFetch(() => new Response("", { status: 500, statusText: "Boom" }));
+
+    const error = await updatePicklists(CONFIG, addMedium("VHS")).catch((e) => e);
+
+    expect(calls.map((call) => call.init.method)).toEqual(["GET"]);
+    expect(error.message).toBe(
+      "reading the picklist sidecar failed: the CalDAV server responded 500 Boom",
+    );
   });
 });
 
@@ -733,19 +755,27 @@ describe("request details", () => {
     expect(await getPicklists(CONFIG)).toEqual({ media: [], venues: [] });
   });
 
-  test("updatePicklists PUTs with credentials and a calendar body, and names its action in a failure", async () => {
-    const calls = recordFetch(() => new Response("", { status: 204 }));
-    await updatePicklists(CONFIG, { media: ["cinema"], venues: [] });
-    expect(calls[0]?.init.headers).toEqual({
+  test("updatePicklists sends credentials, never a cached read, and a calendar body", async () => {
+    const calls = recordFetch(
+      ({ init }) => new Response(null, { status: init.method === "GET" ? 404 : 204 }),
+    );
+    await updatePicklists(CONFIG, addMedium("cinema"));
+    expect(calls[0]?.init.headers).toEqual({ Authorization: AUTH });
+    expect(calls[0]?.init.cache).toBe("no-store");
+    expect(calls[1]?.init.headers).toEqual({
       Authorization: AUTH,
       "Content-Type": "text/calendar; charset=utf-8",
     });
-    expect(String(calls[0]?.init.body)).toBe(
+    expect(String(calls[1]?.init.body)).toBe(
       serializePicklistsToVJournal({ media: ["cinema"], venues: [] }),
     );
 
-    recordFetch(() => new Response("", { status: 500, statusText: "Boom" }));
-    const error = await updatePicklists(CONFIG, { media: [], venues: [] }).catch((e) => e);
+    recordFetch(({ init }) =>
+      init.method === "GET"
+        ? new Response("", { status: 404 })
+        : new Response("", { status: 500, statusText: "Boom" }),
+    );
+    const error = await updatePicklists(CONFIG, addMedium("cinema")).catch((e) => e);
     expect(error.message).toBe(
       "saving the picklist sidecar failed: the CalDAV server responded 500 Boom",
     );
@@ -761,7 +791,7 @@ describe("config validation", () => {
       () => updateViewing(INSECURE, "uid-1", VIEWING),
       () => deleteViewing(INSECURE, "uid-1"),
       () => getPicklists(INSECURE),
-      () => updatePicklists(INSECURE, { media: [], venues: [] }),
+      () => updatePicklists(INSECURE, addMedium("VHS")),
     ];
     for (const attempt of attempts) {
       await expect(attempt()).rejects.toThrow(InvalidCaldavUrlError);

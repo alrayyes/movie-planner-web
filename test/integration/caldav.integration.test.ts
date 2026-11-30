@@ -95,10 +95,10 @@ describe("caldav client against a real Baikal instance", () => {
     try {
       expect(await getPicklists(CONFIG)).toEqual({ media: [], venues: [] });
 
-      await updatePicklists(CONFIG, {
+      await updatePicklists(CONFIG, () => ({
         media: ["cinema", "netflix"],
         venues: [{ name: "Grand Vista Cinema" }],
-      });
+      }));
 
       expect(await getPicklists(CONFIG)).toEqual({
         media: ["cinema", "netflix"],
