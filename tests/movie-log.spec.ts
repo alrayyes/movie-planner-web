@@ -998,6 +998,90 @@ test.describe("log a viewing wizard (header button)", () => {
     expect(results.violations).toEqual([]);
   });
 
+  // Submits a viewing, closes the wizard and leaves the save waiting; the
+  // returned function fails it.
+  async function submitAndClose(page: Page, title: string) {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let taken = false;
+    await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+      if (taken || route.request().method() !== "PUT") return route.fallback();
+      taken = true;
+      await held;
+      await route.fulfill({ status: 500, body: "" });
+    });
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill(title);
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await page.locator("#wizard-date").fill("2026-02-01");
+    const saving = page.waitForRequest((request) => request.method() === "PUT");
+    await dialog.getByRole("button", { name: "Log viewing" }).click();
+    await saving;
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    return async () => {
+      const answered = page.waitForResponse((response) => response.request().method() === "PUT");
+      release();
+      await (await answered).finished();
+    };
+  }
+
+  // #1049: an alert added behind a modal is inert, so nothing announces it. A
+  // fresh element once the modal closes is announced.
+  test("a save that fails behind another dialog is announced once it closes", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    const fail = await submitAndClose(page, "Dune");
+    const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await page.keyboard.press("?");
+    await expect(help).toBeVisible();
+    await fail();
+    const toast = page.locator('[role="alert"]');
+    await expect(toast).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+    await toast.evaluate((element) => element.setAttribute("data-behind-dialog", ""));
+
+    await help.getByRole("button", { name: "Close" }).click();
+
+    await expect(page.locator("[data-behind-dialog]")).toHaveCount(0);
+    await expect(page.getByRole("alert")).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+    await page.getByRole("button", { name: "Dismiss error" }).click();
+    await expect(toast).toHaveCount(0);
+  });
+
+  // #1049
+  test("a message already shown isn\u2019t announced again by a later dialog", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    const fail = await submitAndClose(page, "Dune");
+    await fail();
+    const toast = page.locator('[role="alert"]');
+    await expect(toast).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+    await toast.evaluate((element) => element.setAttribute("data-first", ""));
+
+    const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await page.keyboard.press("?");
+    await help.getByRole("button", { name: "Close" }).click();
+    await expect(help).toBeHidden();
+
+    await expect(page.locator("[data-first]")).toHaveCount(1);
+  });
+
+  // #1049
+  test("dismissing one lost save leaves the other", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    await (await submitAndClose(page, "Dune"))();
+    await expect(page.getByRole("alert")).toHaveCount(1);
+    await (await submitAndClose(page, "Paddington"))();
+    const alerts = page.getByRole("alert");
+    await expect(alerts).toHaveCount(2);
+
+    await alerts.filter({ hasText: "Dune" }).getByRole("button", { name: "Dismiss error" }).click();
+
+    await expect(alerts).toHaveCount(1);
+    await expect(alerts).toContainText("\u201cPaddington\u201d wasn\u2019t saved.");
+  });
+
   test("a search still running leaves a reopened wizard alone", async ({ page }) => {
     await connectOnCurrentPage(page, "test-omdb-key");
     await mockOmdbChoice(page);
