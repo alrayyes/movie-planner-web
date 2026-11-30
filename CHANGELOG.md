@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.17](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.16...movie-planner-web-v1.35.17) (2026-11-30)
+
+
+### Bug Fixes
+
+* report a list save that fails during a successful log ([5b9e34e](https://github.com/alrayyes/movie-planner-web/commit/5b9e34e35dbff3a69fe51d4cb5deaaa044c3fbc9))
+
 ## [1.35.16](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.15...movie-planner-web-v1.35.16) (2026-11-30)
 
 
