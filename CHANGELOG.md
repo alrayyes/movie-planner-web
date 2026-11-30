@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.15](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.14...movie-planner-web-v1.35.15) (2026-11-30)
+
+
+### Bug Fixes
+
+* report a list save that fails after the wizard was closed ([1fa5b06](https://github.com/alrayyes/movie-planner-web/commit/1fa5b06bca6ccfaeaacc6ea571e7ac71722a4f65))
+* send picklist writes one at a time, in order ([4023089](https://github.com/alrayyes/movie-planner-web/commit/4023089f69b9aaaabcc86cf68bfecf0e222efef4))
+
 ## [1.35.14](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.13...movie-planner-web-v1.35.14) (2026-11-30)
 
 
