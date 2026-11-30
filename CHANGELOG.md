@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.16](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.15...movie-planner-web-v1.35.16) (2026-11-30)
+
+
+### Bug Fixes
+
+* keep both entries when two list saves overlap ([72aa9ca](https://github.com/alrayyes/movie-planner-web/commit/72aa9ca8601e08a698f60a9d6669993fa7a964f7))
+* send a failed list change again with the next save ([50d4811](https://github.com/alrayyes/movie-planner-web/commit/50d481169139209965db1b394cd3f74328b87e56))
+
 ## [1.35.15](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.14...movie-planner-web-v1.35.15) (2026-11-30)
 
 
