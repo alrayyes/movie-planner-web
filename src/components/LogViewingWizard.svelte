@@ -68,6 +68,12 @@ let formError = $state("");
 // dialog stays open long enough to say why.
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let skippedNotice = $state("");
+// #1034: saves that failed after their session ended. resetWizard leaves these
+// alone, so only dismissing one removes it.
+const lostSaves = $state<{ message: string }[]>([]);
+// #1034: says where to show them, as an open modal makes the rest of the page inert.
+// biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
+let dialogOpen = $state(false);
 let closeButton = $state<HTMLButtonElement | undefined>();
 // Moves focus to the way out when the notice replaces the form.
 $effect(() => {
@@ -450,7 +456,9 @@ async function handleSubmit() {
 	} catch (error) {
 		const message = error instanceof Error ? error.message : "Failed to log viewing.";
 		// #1031: still reported when stale, by name, or the viewing is lost unnoticed.
-		formError = submitSession === session ? message : `“${loggedTitle}” wasn’t saved. ${message}`;
+		// #1034: outside formError, which a closed or reset wizard doesn't keep.
+		if (submitSession === session) formError = message;
+		else lostSaves.push({ message: `“${loggedTitle}” wasn’t saved. ${message}` });
 	}
 }
 
@@ -489,9 +497,16 @@ async function openWizard() {
 	// rather than gated behind opening "Add venue" first.
 	await loadMissingVenues();
 	dialogEl?.showModal();
+	dialogOpen = true;
 }
 window.addEventListener(OPEN_LOG_VIEWING_WIZARD_EVENT, () => void openWizard());
 </script>
+
+{#snippet lostSaveToasts()}
+  {#each lostSaves as lost (lost)}
+    <ErrorToast message={lost.message} onDismiss={() => lostSaves.splice(lostSaves.indexOf(lost), 1)} />
+  {/each}
+{/snippet}
 
 <dialog
   bind:this={dialogEl}
@@ -500,7 +515,10 @@ window.addEventListener(OPEN_LOG_VIEWING_WIZARD_EVENT, () => void openWizard());
   onclick={(event) => {
     if (event.target === dialogEl) dialogEl?.close();
   }}
-  onclose={resetWizard}
+  onclose={() => {
+    dialogOpen = false;
+    resetWizard();
+  }}
 >
   {#if everOpened}
   <div class="flex flex-col gap-4">
@@ -638,6 +656,9 @@ window.addEventListener(OPEN_LOG_VIEWING_WIZARD_EVENT, () => void openWizard());
     {#if formError}
       <ErrorToast message={formError} onDismiss={() => (formError = "")} />
     {/if}
+    {#if dialogOpen}
+      {@render lostSaveToasts()}
+    {/if}
     <!-- One live region that is always in the dialog, so a screen reader
     hears the notice when its text appears (#893). -->
     <p class={STATUS_TEXT} role="status">
@@ -647,3 +668,10 @@ window.addEventListener(OPEN_LOG_VIEWING_WIZARD_EVENT, () => void openWizard());
   </div>
   {/if}
 </dialog>
+
+<!-- #1034: above Leaflet's layers. -->
+{#if !dialogOpen && lostSaves.length > 0}
+  <div class="fixed inset-x-4 bottom-4 z-[2000] mx-auto flex max-w-sm flex-col gap-2">
+    {@render lostSaveToasts()}
+  </div>
+{/if}

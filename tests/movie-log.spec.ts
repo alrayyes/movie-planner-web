@@ -948,6 +948,56 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(page.locator("#wizard-title")).toHaveValue("Paddington");
   });
 
+  // #1034
+  test("a lost viewing is still named after the wizard is closed, until dismissed", async ({
+    page,
+  }) => {
+    const dialog = await submitAndReopen(page, (route) => route.fulfill({ status: 500, body: "" }));
+    const alert = page.getByRole("alert");
+    const lost = "\u201cDune\u201d wasn\u2019t saved.";
+
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(alert).toContainText(lost);
+
+    // A new session doesn't clear it either.
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await expect(dialog.getByRole("alert")).toContainText(lost);
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Dismiss error" }).click();
+    await expect(alert).toHaveCount(0);
+  });
+
+  // #1034: closed before the save fails, and never reopened.
+  test("a save that fails with the wizard closed names the viewing", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+      if (route.request().method() !== "PUT") return route.fallback();
+      await held;
+      await route.fulfill({ status: 500, body: "" });
+    });
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await page.locator("#wizard-date").fill("2026-02-01");
+    const saving = page.waitForRequest((request) => request.method() === "PUT");
+    await dialog.getByRole("button", { name: "Log viewing" }).click();
+    await saving;
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    release();
+
+    await expect(page.getByRole("alert")).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    expect(results.violations).toEqual([]);
+  });
+
   test("a search still running leaves a reopened wizard alone", async ({ page }) => {
     await connectOnCurrentPage(page, "test-omdb-key");
     await mockOmdbChoice(page);
