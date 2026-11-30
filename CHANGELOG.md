@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.18](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.17...movie-planner-web-v1.35.18) (2026-11-30)
+
+
+### Bug Fixes
+
+* announce a lost save once the dialog over it closes ([8fc5a5c](https://github.com/alrayyes/movie-planner-web/commit/8fc5a5ca1b3c944e05fdf2f1b652d14f8af3092b))
+* announce a lost save once the dialog over it closes ([8297f99](https://github.com/alrayyes/movie-planner-web/commit/8297f99138386d3754a90cc99fae2da8e77ac367))
+
 ## [1.35.17](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.16...movie-planner-web-v1.35.17) (2026-11-30)
 
 
