@@ -142,13 +142,18 @@ window.addEventListener(CREDENTIALS_CONNECTED_EVENT, () => {
 // log on — but #656: this used to fail silently, which for a calendar that
 // always rejects it (e.g. Baikal with "Notes" off) meant the lists quietly
 // never remembered anything, with nothing on screen to explain why.
-// #1035: a failure arriving after a reset isn't the new session's to show.
+// #1035, #1045: a failure arriving after a reset is reported as a lost save,
+// not as the new session's error.
 async function savePicklists(fallbackMessage: string, startSession = session) {
 	try {
 		await updatePicklists(caldavConfig(), picklists);
 	} catch (error) {
-		if (startSession !== session) return;
-		formError = error instanceof Error ? error.message : fallbackMessage;
+		if (startSession === session) {
+			formError = error instanceof Error ? error.message : fallbackMessage;
+		} else {
+			const detail = error instanceof Error ? ` ${error.message}` : "";
+			lostSaves.push({ message: `${fallbackMessage}${detail}` });
+		}
 	}
 }
 

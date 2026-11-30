@@ -1028,7 +1028,9 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(dialog.getByRole("button", { name: "Dune (1984)" })).toHaveCount(0);
   });
 
-  test("a stale submit still announces and learns, without reporting there", async ({ page }) => {
+  test("a stale submit still announces and learns, reporting the lost list as such", async ({
+    page,
+  }) => {
     let learned = 0;
     const dialog = await submitAndReopen(
       page,
@@ -1048,7 +1050,8 @@ test.describe("log a viewing wizard (header button)", () => {
 
     await expect(page.locator("html")).toHaveAttribute("data-announced", "yes");
     expect(learned).toBe(1);
-    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    // #1045: not the new session's own error, but not silent either.
+    await expect(dialog.getByRole("alert")).toContainText("Failed to save your venue/medium list.");
   });
 
   // #1031: holds one kind of OMDb request across a close and reopen.
@@ -1112,40 +1115,47 @@ test.describe("log a viewing wizard (header button)", () => {
     });
   }
 
-  // #1035
-  test("a medium save that fails late says nothing in a reopened wizard", async ({ page }) => {
-    await connectOnCurrentPage(page);
-    await mockPicklistWriteRejected(page, CREDENTIALS["caldav-url"]);
-    let release = () => {};
-    const gate = new Promise<void>((resolve) => {
-      release = resolve;
-    });
-    await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
-      const request = route.request();
-      if (request.method() === "PUT" && request.url().includes(SIDECAR_UID)) await gate;
-      await route.fallback();
-    });
-    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
-    await page.getByRole("button", { name: "Log a viewing" }).click();
-    await page.locator("#wizard-title").fill("Dune");
-    await dialog.getByRole("button", { name: "Next" }).click();
-    await dialog.getByRole("button", { name: "Add medium" }).click();
-    await page.locator("#wizard-add-medium-name").fill("Netflix");
-    const saving = page.waitForRequest((request) => request.method() === "PUT");
-    await page.getByRole("button", { name: "Add", exact: true }).click();
-    await saving;
-    // Closes the wizard itself, whatever panel is open inside it.
-    await dialog.evaluate((element: HTMLDialogElement) => element.close());
-    await expect(dialog).toBeHidden();
-    await page.getByRole("button", { name: "Log a viewing" }).click();
-    const answered = page.waitForResponse((response) => response.request().method() === "PUT");
-    release();
-    await (await answered).finished();
-    await page.waitForTimeout(500);
+  // #1045: and #1035, it's reported, but not as the new session's own error.
+  for (const reopen of [true, false]) {
+    test(`a medium save that fails late is reported with the wizard ${reopen ? "reopened" : "closed"}`, async ({
+      page,
+    }) => {
+      await connectOnCurrentPage(page);
+      await mockPicklistWriteRejected(page, CREDENTIALS["caldav-url"]);
+      let release = () => {};
+      const gate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+        const request = route.request();
+        if (request.method() === "PUT" && request.url().includes(SIDECAR_UID)) await gate;
+        await route.fallback();
+      });
+      const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+      await page.getByRole("button", { name: "Log a viewing" }).click();
+      await page.locator("#wizard-title").fill("Dune");
+      await dialog.getByRole("button", { name: "Next" }).click();
+      await dialog.getByRole("button", { name: "Add medium" }).click();
+      await page.locator("#wizard-add-medium-name").fill("Netflix");
+      const saving = page.waitForRequest((request) => request.method() === "PUT");
+      await page.getByRole("button", { name: "Add", exact: true }).click();
+      await saving;
+      // Closes the wizard itself, whatever panel is open inside it.
+      await dialog.evaluate((element: HTMLDialogElement) => element.close());
+      await expect(dialog).toBeHidden();
+      // The close event, which resets the wizard, can trail the dialog hiding.
+      await expect(page.locator("#wizard-title")).toHaveValue("");
+      if (reopen) await page.getByRole("button", { name: "Log a viewing" }).click();
+      const answered = page.waitForResponse((response) => response.request().method() === "PUT");
+      release();
+      await (await answered).finished();
 
-    await expect(dialog).toBeVisible();
-    await expect(dialog.getByRole("alert")).toHaveCount(0);
-  });
+      const alert = (reopen ? dialog : page).getByRole("alert");
+      await expect(alert).toContainText("Failed to save your medium list.");
+      await alert.getByRole("button", { name: "Dismiss" }).click();
+      await expect(page.getByRole("alert")).toHaveCount(0);
+    });
+  }
 
   // #1038
   for (const kind of ["medium", "venue"] as const) {
