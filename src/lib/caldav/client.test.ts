@@ -565,7 +565,7 @@ describe("overlapping picklist writes", () => {
     const first = updatePicklists(CONFIG, { media: ["cinema"], venues: [] });
     const second = updatePicklists(CONFIG, { media: ["cinema", "VHS"], venues: [] });
 
-    expect(first).rejects.toBeInstanceOf(CaldavRequestFailedError);
+    await expect(first).rejects.toBeInstanceOf(CaldavRequestFailedError);
     await second;
     expect(stored).toContain("VHS");
   });
