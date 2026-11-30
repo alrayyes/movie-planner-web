@@ -530,6 +530,47 @@ describe("sidecar picklists", () => {
   });
 });
 
+// #1041: each write replaces the whole list, so an older one landing last
+// would drop whatever the newer one added.
+describe("overlapping picklist writes", () => {
+  test("keep the newer list when the older write is the slower one", async () => {
+    let stored = "";
+    let delay = 20;
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      const wait = delay;
+      delay = 0;
+      await new Promise((resolve) => setTimeout(resolve, wait));
+      stored = String(init.body);
+      return new Response(null, { status: 204 });
+    }) as unknown as typeof fetch;
+
+    await Promise.all([
+      updatePicklists(CONFIG, { media: ["cinema"], venues: [] }),
+      updatePicklists(CONFIG, { media: ["cinema", "VHS"], venues: [] }),
+    ]);
+
+    expect(stored).toContain("VHS");
+  });
+
+  test("still write the newer list after the older write fails", async () => {
+    let status = 500;
+    let stored = "";
+    globalThis.fetch = (async (_url: string, init: RequestInit) => {
+      const answer = status;
+      status = 204;
+      if (answer === 204) stored = String(init.body);
+      return new Response(null, { status: answer });
+    }) as unknown as typeof fetch;
+
+    const first = updatePicklists(CONFIG, { media: ["cinema"], venues: [] });
+    const second = updatePicklists(CONFIG, { media: ["cinema", "VHS"], venues: [] });
+
+    expect(first).rejects.toBeInstanceOf(CaldavRequestFailedError);
+    await second;
+    expect(stored).toContain("VHS");
+  });
+});
+
 // #749: pins the details the tests above can't tell apart from a lucky pass:
 // the exact URL, headers, bodies and error messages each call sends, that
 // every call validates its config first, and what reaches the activity log.
