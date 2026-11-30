@@ -1157,6 +1157,21 @@ test.describe("log a viewing wizard (header button)", () => {
     });
   }
 
+  // #1053
+  test("a list save that fails during a successful log is still reported", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    await mockPicklistWriteRejected(page, CREDENTIALS["caldav-url"]);
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByLabel("Date").fill("2026-02-01");
+    await dialog.getByRole("button", { name: "Log viewing" }).click();
+
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("alert")).toContainText("Failed to save your venue/medium list.");
+  });
+
   // #1041
   test("a medium added in a reopened wizard keeps one still being saved", async ({ page }) => {
     await connectOnCurrentPage(page);

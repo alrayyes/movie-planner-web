@@ -75,8 +75,8 @@ let formError = $state("");
 // dialog stays open long enough to say why.
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let skippedNotice = $state("");
-// #1034: saves that failed after their session ended. resetWizard leaves these
-// alone, so only dismissing one removes it.
+// #1034: saves that failed with no session left to show them. resetWizard leaves
+// these alone, so only dismissing one removes it.
 const lostSaves = $state<{ message: string }[]>([]);
 // #1034: says where to show them, as an open modal makes the rest of the page inert.
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
@@ -151,10 +151,11 @@ window.addEventListener(CREDENTIALS_CONNECTED_EVENT, () => {
 // never remembered anything, with nothing on screen to explain why.
 // #1035, #1045: a failure arriving after a reset is reported as a lost save,
 // not as the new session's error.
+// #1053: a null startSession outlives its session, so it's always a lost save.
 async function savePicklists(
 	change: PicklistChange,
 	fallbackMessage: string,
-	startSession = session,
+	startSession: number | null = session,
 ) {
 	try {
 		await updatePicklists(caldavConfig(), change);
@@ -226,16 +227,13 @@ async function handleBulkAddVenues(entries: VenueEntry[]) {
 	missingVenues = venuesMissingFromPicklist(cachedViewingsForBackfill ?? [], picklists.venues);
 }
 
-async function learnFromViewing(
-	loggedMedium: string,
-	loggedVenue: string | undefined,
-	submitSession: number,
-) {
+async function learnFromViewing(loggedMedium: string, loggedVenue: string | undefined) {
 	const change = learnPicklists(loggedMedium, loggedVenue);
 	const next = change(picklists);
 	if (next === picklists) return;
 	picklists = next;
-	await savePicklists(change, "Failed to save your venue/medium list.", submitSession);
+	// #1053: the dialog closes after a log, taking formError with it.
+	await savePicklists(change, "Failed to save your venue/medium list.", null);
 }
 
 // #603: fires on every close — Cancel, Esc, clicking outside, or the
@@ -445,7 +443,7 @@ async function handleSubmit() {
 			selectedOmdbMatch,
 		);
 		window.dispatchEvent(new Event(VIEWING_SAVED_EVENT));
-		await learnFromViewing(loggedMedium, loggedVenue, submitSession);
+		await learnFromViewing(loggedMedium, loggedVenue);
 		if (submitSession !== session) return;
 		if (result.omdbCandidates?.length) {
 			loggedViewing = result.viewing;
