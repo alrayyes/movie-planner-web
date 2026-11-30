@@ -1037,6 +1037,20 @@ test.describe("Enter in the venue panel on the log form", () => {
       await expect(page.getByRole("dialog", { name: "Add a new venue" })).toBeVisible();
     });
   }
+
+  test("still presses a focused button", async ({ page }) => {
+    const server = await connect(page, { media: ["cinema"], venues: [] });
+    await page.goto("/log");
+    await page.getByRole("button", { name: "Add venue" }).click();
+    await page.locator("#log-add-venue-name").fill("De Munt");
+    await page
+      .getByRole("dialog", { name: "Add a new venue" })
+      .getByRole("button", { name: "Add", exact: true })
+      .press("Enter");
+
+    await expect(page.locator("#log-venue")).toHaveValue("De Munt");
+    expect(server.creates).toHaveLength(0);
+  });
 });
 
 // #1038: the panel must not wait for the list save. Whatever it does after

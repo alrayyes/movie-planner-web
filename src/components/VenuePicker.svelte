@@ -351,8 +351,8 @@ title/fields swapping on editingVenue. -->
   }}
   onclose={resetForm}
   onkeydown={(event) => {
-    // #1042: this dialog sits inside the log and edit forms, so Enter in a
-    // field here would submit the outer one. Buttons keep their Enter.
+    // #1042: this dialog sits inside the log form, so Enter in a field here
+    // would submit that. Buttons keep their Enter.
     if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
   }}
 >
