@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.35.14](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.13...movie-planner-web-v1.35.14) (2026-11-30)
+
+
+### Bug Fixes
+
+* keep Enter in the venue panel from submitting the form behind it ([348b3f8](https://github.com/alrayyes/movie-planner-web/commit/348b3f85dc03ebd13122f8b4d79c851193e700e1))
+* keep Enter in the venue panel from submitting the form behind it ([0fb27ab](https://github.com/alrayyes/movie-planner-web/commit/0fb27abcb378b08f7209086ea28e380a2ee5df23))
+* report a viewing whose save fails after the wizard is closed ([3b708a3](https://github.com/alrayyes/movie-planner-web/commit/3b708a3bc5f1f87fcbab5fa34dc53f968ccfb902))
+
 ## [1.35.13](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.12...movie-planner-web-v1.35.13) (2026-11-29)
 
 
