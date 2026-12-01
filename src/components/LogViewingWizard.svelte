@@ -75,7 +75,7 @@ let formError = $state("");
 // dialog stays open long enough to say why.
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let skippedNotice = $state("");
-// #1034: saves that failed with no session left to show them. resetWizard leaves
+// #1034, #1058: failed saves that formError wouldn't keep. resetWizard leaves
 // these alone, so only dismissing one removes it.
 const lostSaves = $state<{ message: string; blocked: boolean }[]>([]);
 // #1049: an alert added behind another modal dialog is inert, so never announced.
@@ -164,23 +164,13 @@ window.addEventListener(CREDENTIALS_CONNECTED_EVENT, () => {
 // log on — but #656: this used to fail silently, which for a calendar that
 // always rejects it (e.g. Baikal with "Notes" off) meant the lists quietly
 // never remembered anything, with nothing on screen to explain why.
-// #1035, #1045: a failure arriving after a reset is reported as a lost save,
-// not as the new session's error.
-// #1053: a null startSession outlives its session, so it's always a lost save.
-async function savePicklists(
-	change: PicklistChange,
-	fallbackMessage: string,
-	startSession: number | null = session,
-) {
+// #1058: always a lost save, as a log submit or a reset clears formError.
+async function savePicklists(change: PicklistChange, fallbackMessage: string) {
 	try {
 		await updatePicklists(caldavConfig(), change);
 	} catch (error) {
-		if (startSession === session) {
-			formError = error instanceof Error ? error.message : fallbackMessage;
-		} else {
-			const detail = error instanceof Error ? ` ${error.message}` : "";
-			reportLostSave(`${fallbackMessage}${detail}`);
-		}
+		const detail = error instanceof Error ? ` ${error.message}` : "";
+		reportLostSave(`${fallbackMessage}${detail}`);
 	}
 }
 
@@ -247,8 +237,7 @@ async function learnFromViewing(loggedMedium: string, loggedVenue: string | unde
 	const next = change(picklists);
 	if (next === picklists) return;
 	picklists = next;
-	// #1053: the dialog closes after a log, taking formError with it.
-	await savePicklists(change, "Failed to save your venue/medium list.", null);
+	await savePicklists(change, "Failed to save your venue/medium list.");
 }
 
 // #603: fires on every close — Cancel, Esc, clicking outside, or the
