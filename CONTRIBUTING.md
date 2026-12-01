@@ -15,6 +15,9 @@ for whoever runs it.
   ([instructions](https://vale.sh/docs/install)) if you want that check
   to run on commit too.
 
+  `.vale.ini` pins each style package to a release URL, so upgrade them by
+  hand. `bun run lint:prose` fetches them again when a pin changes.
+
   `ltex-cli-plus` needs nothing installed: the hook fetches and caches it
   on first use. The pre-push hook checks only the Markdown in your push, and
   all of it when `.ltex.json` or `scripts/lint-mechanics.sh` changed, so a push

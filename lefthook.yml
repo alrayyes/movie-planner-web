@@ -184,3 +184,12 @@ pre-push:
         - "scripts/test-lint-mechanics.sh"
         - "lefthook.yml"
       run: ./scripts/test-lint-mechanics.sh && shellcheck scripts/test-lint-mechanics.sh
+
+    - name: vale-scripts
+      glob:
+        - ".vale.ini"
+        - "scripts/*vale*.sh"
+        - "lefthook.yml"
+      run: >-
+        ./scripts/test-check-vale-pins.sh && ./scripts/test-sync-vale-styles.sh &&
+        shellcheck scripts/*vale*.sh

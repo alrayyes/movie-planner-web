@@ -12,6 +12,8 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.."
 
+./scripts/check-vale-pins.sh || exit 1
+
 # The same image CI runs (prose.yml), for a machine with no `vale` of its own.
 # Keep the pin identical to the workflow's; scripts/vale-image.test.ts checks.
 VALE_IMAGE="jdkato/vale:v3.17.1@sha256:7dba3c9104ba366f172d119022c4ec53a005f7d14dc1b80e285421a3f0b71657"
@@ -23,19 +25,18 @@ if ! command -v vale >/dev/null 2>&1; then
     vale() {
       docker run --rm --user "$(id -u):$(id -g)" -v "$PWD":/work -w /work "$VALE_IMAGE" "$@"
     }
+    # sync-vale-styles.sh is a child process and needs the same `vale`.
+    export VALE_IMAGE
+    export -f vale
   else
     echo "Neither vale nor docker is on PATH; install one (see CONTRIBUTING.md)" >&2
     exit 1
   fi
 fi
 
-# Vale ships no opinions of its own; the styles it checks against are
-# downloaded rather than committed. Without them it reports nothing at all and
-# exits 0, which reads exactly like a pass.
-if [ ! -d styles/Google ] || [ ! -d styles/proselint ]; then
-  echo "Fetching Vale's style packages"
-  vale sync
-fi
+# Vale reports nothing and exits 0 without its styles, which reads exactly like
+# a pass.
+./scripts/sync-vale-styles.sh || exit 1
 
 # The prose this repository wrote. A bare `vale .` also reads the generated
 # changelog, the README of every downloaded style package, and `openspec

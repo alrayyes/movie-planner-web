@@ -25,6 +25,7 @@ playwright-report/
 # Vale's style packages, downloaded by `vale sync`.
 /styles/Google/
 /styles/proselint/
+/styles/.vale-packages
 
 # bun test --coverage's own report, uploaded to Codecov in CI rather than
 # committed.
