@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.21](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.20...movie-planner-web-v1.35.21) (2026-12-01)
+
+
+### Bug Fixes
+
+* keep repeated lost-save messages from piling up ([e7db324](https://github.com/alrayyes/movie-planner-web/commit/e7db324be0bb2a9c8ca48bb82be486be4b70db33))
+
 ## [1.35.20](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.19...movie-planner-web-v1.35.20) (2026-12-01)
 
 
