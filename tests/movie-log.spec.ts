@@ -1082,6 +1082,77 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(alerts).toContainText("\u201cPaddington\u201d wasn\u2019t saved.");
   });
 
+  // Submits a viewing whose save fails while the given dialogs are open, and
+  // marks the message it leaves, to tell it apart from a re-added one.
+  async function failBehind(page: Page, openDialogs: () => Promise<void>) {
+    const fail = await submitAndClose(page, "Dune");
+    await openDialogs();
+    await fail();
+    const toast = page.locator('[role="alert"]');
+    await expect(toast).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+    await toast.evaluate((element) => element.setAttribute("data-behind-dialog", ""));
+  }
+
+  // #1061: navigation removes an open dialog without a close event.
+  test("a save that fails behind a dialog navigation removes is announced", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    await page.locator('site-nav a[href="/venues"]').click();
+    await expect(page).toHaveURL(/\/venues/);
+    await failBehind(page, async () => {
+      await page.keyboard.press("?");
+      await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
+    });
+
+    await page.goBack();
+
+    await expect(page.locator("[data-behind-dialog]")).toHaveCount(0);
+    await expect(page.getByRole("alert")).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+  });
+
+  // #1061: the wizard doesn't count as being in the way of its own messages.
+  test("a save that fails behind the add medium panel is announced when it closes", async ({
+    page,
+  }) => {
+    await connectOnCurrentPage(page);
+    const wizard = page.getByRole("dialog", { name: "Log a viewing" });
+    const panel = page.getByRole("dialog", { name: "Add a new medium" });
+    await failBehind(page, async () => {
+      await page.getByRole("button", { name: "Log a viewing" }).click();
+      await page.locator("#wizard-title").fill("Paddington");
+      await wizard.getByRole("button", { name: "Next" }).click();
+      await wizard.getByRole("button", { name: "Add medium" }).click();
+      await expect(panel).toBeVisible();
+    });
+
+    await panel.getByRole("button", { name: "Cancel" }).click();
+
+    await expect(page.locator("[data-behind-dialog]")).toHaveCount(0);
+    await expect(wizard.getByRole("alert")).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+  });
+
+  // #1061
+  test("a message stays blocked until the last dialog over it closes", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    // The manual form there has an add medium panel that isn’t inside the wizard.
+    await page.goto("/log");
+    const panel = page.getByRole("dialog", { name: "Add a new medium" });
+    const help = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await failBehind(page, async () => {
+      await page.getByRole("button", { name: "Add medium" }).click();
+      await panel.getByRole("button", { name: "Cancel" }).focus();
+      await page.keyboard.press("?");
+      await expect(help).toBeVisible();
+    });
+
+    await help.getByRole("button", { name: "Close" }).click();
+    await expect(help).toBeHidden();
+    await expect(page.locator("[data-behind-dialog]")).toHaveCount(1);
+    await panel.getByRole("button", { name: "Cancel" }).click();
+
+    await expect(page.locator("[data-behind-dialog]")).toHaveCount(0);
+    await expect(page.getByRole("alert")).toContainText("\u201cDune\u201d wasn\u2019t saved.");
+  });
+
   test("a search still running leaves a reopened wizard alone", async ({ page }) => {
     await connectOnCurrentPage(page, "test-omdb-key");
     await mockOmdbChoice(page);
