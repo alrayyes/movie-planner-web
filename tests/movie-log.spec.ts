@@ -1134,10 +1134,13 @@ test.describe("log a viewing wizard (header button)", () => {
   test("Back leaves an open wizard modal, with what was typed", async ({ page }) => {
     const dialog = await openWizardBeforeBack(page);
 
+    await page.locator("#wizard-search-year").focus();
+
     await goBackAndAwaitSwap(page);
 
     await expect.poll(() => dialog.evaluate(isModal)).toBe(true);
     await expect(page.locator("#wizard-title")).toHaveValue("Dune");
+    await expect(page.locator("#wizard-search-year")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toBeHidden();
   });

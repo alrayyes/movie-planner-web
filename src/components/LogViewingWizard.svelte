@@ -99,12 +99,15 @@ function reannounceLostSaves() {
 // its dialogs open but not modal. Not close(), whose event would reset them.
 function restoreModals() {
 	if (!dialogEl?.isConnected) return;
+	// showModal() moves focus, so put back what the swap had just restored.
+	const focused = document.activeElement;
 	// Wizard first, so a panel inside it ends up on top.
 	for (const dialog of [dialogEl, ...dialogEl.querySelectorAll("dialog")]) {
 		if (!dialog.open || dialog.matches(":modal")) continue;
 		dialog.removeAttribute("open");
 		dialog.showModal();
 	}
+	if (focused instanceof HTMLElement && dialogEl.contains(focused)) focused.focus();
 }
 // #1064: the closed wizard's stack scrolls, so bring each new toast into view.
 // biome-ignore lint/correctness/noUnusedVariables: attached in the template below, which Biome does not parse for .svelte files
