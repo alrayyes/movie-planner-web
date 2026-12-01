@@ -1153,6 +1153,40 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(page.getByRole("alert")).toContainText("\u201cDune\u201d wasn\u2019t saved.");
   });
 
+  // #1064: a calendar that always rejects a write repeats itself.
+  test("a repeated lost save is shown once, and announced again", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    await (await submitAndClose(page, "Dune"))();
+    const alerts = page.getByRole("alert");
+    await expect(alerts).toHaveCount(1);
+    await alerts.evaluate((element) => element.setAttribute("data-first", ""));
+
+    await (await submitAndClose(page, "Dune"))();
+
+    await expect(page.locator("[data-first]")).toHaveCount(0);
+    await expect(alerts).toHaveCount(1);
+  });
+
+  // #1064
+  test("lost saves that don\u2019t fit the screen can each be dismissed", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    const titles = ["Dune", "Paddington", "Arrival", "Heat"];
+    const alerts = page.getByRole("alert");
+    for (const [index, title] of titles.entries()) {
+      await (await submitAndClose(page, title))();
+      await expect(alerts).toHaveCount(index + 1);
+    }
+    await page.setViewportSize({ width: 800, height: 300 });
+
+    for (const [index, title] of titles.entries()) {
+      const dismiss = alerts
+        .filter({ hasText: title })
+        .getByRole("button", { name: "Dismiss error" });
+      await dismiss.click({ timeout: 2000 });
+      await expect(alerts).toHaveCount(titles.length - index - 1);
+    }
+  });
+
   test("a search still running leaves a reopened wizard alone", async ({ page }) => {
     await connectOnCurrentPage(page, "test-omdb-key");
     await mockOmdbChoice(page);

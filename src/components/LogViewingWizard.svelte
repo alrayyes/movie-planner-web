@@ -83,6 +83,9 @@ function behindModal() {
 	return [...document.querySelectorAll("dialog:modal")].some((dialog) => dialog !== dialogEl);
 }
 function reportLostSave(message: string) {
+	// #1064: a repeat replaces its toast, and the fresh object is announced again.
+	const shown = lostSaves.findIndex((lost) => lost.message === message);
+	if (shown !== -1) lostSaves.splice(shown, 1);
 	lostSaves.push({ message, blocked: behindModal() });
 }
 // #1049: a fresh object makes the keyed each mount a new alert, which is announced.
@@ -677,9 +680,9 @@ document.addEventListener("astro:after-swap", reannounceLostSaves);
   {/if}
 </dialog>
 
-<!-- #1034: above Leaflet's layers. -->
+<!-- #1034: above Leaflet's layers. #1064: scrolls rather than leave the screen. -->
 {#if !dialogOpen && lostSaves.length > 0}
-  <div class="fixed inset-x-4 bottom-4 z-[2000] mx-auto flex max-w-sm flex-col gap-2">
+  <div class="fixed inset-x-4 bottom-4 z-[2000] mx-auto flex max-h-[calc(100dvh-2rem)] max-w-sm flex-col gap-2 overflow-y-auto">
     {@render lostSaveToasts()}
   </div>
 {/if}
