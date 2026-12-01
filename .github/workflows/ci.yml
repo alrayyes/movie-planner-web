@@ -50,6 +50,9 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
+        # bash adds pipefail. Under the default shell tee hides a failed diff,
+        # every output is empty and the gated jobs skip (#1078).
+        shell: bash
         run: |
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             bun scripts/changed-groups.ts "$BASE" "$HEAD" | tee -a "$GITHUB_OUTPUT"
@@ -421,7 +424,11 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: echo "ranges=$(bun scripts/stryker-changed-lines.ts "$BASE" "$HEAD")" | tee -a "$GITHUB_OUTPUT"
+        # Assigned first: inside echo's arguments a failure reads as no changed
+        # lines and Stryker is skipped (#1078).
+        run: |
+          ranges=$(bun scripts/stryker-changed-lines.ts "$BASE" "$HEAD")
+          echo "ranges=$ranges" | tee -a "$GITHUB_OUTPUT"
       - name: stryker
         if: steps.ranges.outputs.ranges != ''
         env:
