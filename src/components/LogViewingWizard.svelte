@@ -83,6 +83,9 @@ function behindModal() {
 	return [...document.querySelectorAll("dialog:modal")].some((dialog) => dialog !== dialogEl);
 }
 function reportLostSave(message: string) {
+	// #1064: a repeat replaces its toast, and the fresh object is announced again.
+	const shown = lostSaves.findIndex((lost) => lost.message === message);
+	if (shown !== -1) lostSaves.splice(shown, 1);
 	lostSaves.push({ message, blocked: behindModal() });
 }
 // #1049: a fresh object makes the keyed each mount a new alert, which is announced.
@@ -91,6 +94,11 @@ function reannounceLostSaves() {
 	for (const [index, { message, blocked }] of lostSaves.entries()) {
 		if (blocked) lostSaves[index] = { message, blocked: false };
 	}
+}
+// #1064: the closed wizard's stack scrolls, so bring each new toast into view.
+// biome-ignore lint/correctness/noUnusedVariables: attached in the template below, which Biome does not parse for .svelte files
+function revealToast(node: Element) {
+	node.scrollIntoView({ block: "nearest" });
 }
 // #1034: says where to show them, as an open modal makes the rest of the page inert.
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
@@ -510,10 +518,8 @@ document.addEventListener("astro:after-swap", reannounceLostSaves);
 <!-- #1049: close doesn't bubble, so capture it. -->
 <svelte:document onclosecapture={reannounceLostSaves} />
 
-{#snippet lostSaveToasts()}
-  {#each lostSaves as lost (lost)}
-    <ErrorToast message={lost.message} onDismiss={() => lostSaves.splice(lostSaves.indexOf(lost), 1)} />
-  {/each}
+{#snippet lostSaveToast(lost: (typeof lostSaves)[number])}
+  <ErrorToast message={lost.message} onDismiss={() => lostSaves.splice(lostSaves.indexOf(lost), 1)} />
 {/snippet}
 
 <dialog
@@ -665,7 +671,9 @@ document.addEventListener("astro:after-swap", reannounceLostSaves);
       <ErrorToast message={formError} onDismiss={() => (formError = "")} />
     {/if}
     {#if dialogOpen}
-      {@render lostSaveToasts()}
+      {#each lostSaves as lost (lost)}
+        {@render lostSaveToast(lost)}
+      {/each}
     {/if}
     <!-- One live region that is always in the dialog, so a screen reader
     hears the notice when its text appears (#893). -->
@@ -677,9 +685,13 @@ document.addEventListener("astro:after-swap", reannounceLostSaves);
   {/if}
 </dialog>
 
-<!-- #1034: above Leaflet's layers. -->
+<!-- #1034: above Leaflet's layers. #1064: scrolls rather than leave the screen. -->
 {#if !dialogOpen && lostSaves.length > 0}
-  <div class="fixed inset-x-4 bottom-4 z-[2000] mx-auto flex max-w-sm flex-col gap-2">
-    {@render lostSaveToasts()}
+  <div class="fixed inset-x-4 bottom-4 z-[2000] mx-auto flex max-h-[50dvh] max-w-sm flex-col gap-2 overflow-y-auto">
+    {#each lostSaves as lost (lost)}
+      <div {@attach revealToast}>
+        {@render lostSaveToast(lost)}
+      </div>
+    {/each}
   </div>
 {/if}
