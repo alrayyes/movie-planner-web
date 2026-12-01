@@ -127,11 +127,12 @@ async function learnFromViewing(medium: string, venue: string | undefined) {
 	try {
 		await updatePicklists(caldavConfig(), change);
 	} catch (error) {
-		// Best-effort — the next log attempt just re-learns it, not worth
-		// failing on — but #656: this used to fail silently, which for a
-		// calendar that always rejects it (e.g. Baikal with "Notes" off)
-		// meant the venue/medium lists quietly never remembered anything,
-		// with nothing on screen to explain why.
+		// Best-effort, not worth failing on: since #1055 updatePicklists keeps
+		// the failed change in memory per calendar and sends it with the next
+		// list save (a full page reload loses it). But #656: this used to fail
+		// silently, which for a calendar that always rejects it (e.g. Baikal
+		// with "Notes" off) meant the venue/medium lists quietly never
+		// remembered anything, with nothing on screen to explain why.
 		formError = error instanceof Error ? error.message : "Failed to save your venue/medium list.";
 	}
 }

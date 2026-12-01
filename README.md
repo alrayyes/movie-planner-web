@@ -138,12 +138,12 @@ by the other. The `/changelog` page's own data shape — parsed from
   calendar you already had, or one set up some other way). Confirmed
   directly: a PUT of this app's own picklist sidecar against a Baikal
   calendar with Notes off returns a `403`,
-  `Sabre\CalDAV\Exception\InvalidComponentType`. This app swallows that
-  error on purpose (a picklist write failing shouldn't block logging or
-  editing a viewing) — the only symptom is your venue/medium lists never
-  actually remembering anything across a reload, with nothing in the UI
-  to say why. `test/integration/provision-baikal.sh` in this repo sets
-  `data[notes]=1` for exactly this reason.
+  `Sabre\CalDAV\Exception\InvalidComponentType`. The viewing itself is still
+  saved. The app says on screen that your venue or medium list failed to save,
+  keeps the change, and sends it again with the next list save. Reload the
+  page before one succeeds and the change is gone.
+  `test/integration/provision-baikal.sh` in this repo sets `data[notes]=1` for
+  exactly this reason.
 
 - An **[OMDb API key](https://www.omdbapi.com/apikey.aspx)**, optional —
   the optional keys and checkboxes sit under "Optional integrations" on
