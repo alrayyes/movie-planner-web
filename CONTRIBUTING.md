@@ -7,23 +7,20 @@ for whoever runs it.
 
 - **[bun](https://bun.sh) 1.4 or newer.** Runtime, test runner, package
   manager for the linter, and the [lefthook](https://lefthook.dev) that
-  runs the git hooks — bun is the only thing to install.
-- **[Vale](https://vale.sh)** for the style tier of the prose lint. Nothing to
-  install if you have Docker: with no `vale` on your `PATH`,
-  `scripts/lint-prose.sh` runs the same official `jdkato/vale` image CI does.
-  The pre-commit hook calls `vale` directly, so install it
-  ([instructions](https://vale.sh/docs/install)) if you want that check
-  to run on commit too.
+  runs the git hooks.
+- **[Docker](https://docs.docker.com/get-docker/)** for the prose style check
+  and the integration tests (`bun run test:integration:up`). The hooks run
+  `scripts/vale.sh`, which runs Vale in a
+  [container image](https://github.com/alrayyes/vale) that carries both style
+  packages, so there's nothing else to install. `.github/vale/Dockerfile` is the
+  one place the image is pinned, and Dependabot bumps it there. In an older
+  clone, delete anything untracked that's left under `styles/`.
 
   `ltex-cli-plus` needs nothing installed: the hook fetches and caches it
   on first use. The pre-push hook checks only the Markdown in your push, and
   all of it when `.ltex.json` or `scripts/lint-mechanics.sh` changed, so a push
   with no prose never starts the JVM. CI, and `bun run lint:mechanics` by hand,
   check every document.
-
-- **[Docker](https://docs.docker.com/get-docker/)**, only for integration
-  tests (`bun run test:integration:up`) — everything else needs nothing
-  beyond bun.
 
 One command installs the linter, the git hooks, and their dependencies:
 

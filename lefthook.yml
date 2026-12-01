@@ -47,7 +47,7 @@ pre-commit:
         - ".claude/**"
         - "openspec/changes/**"
         - "openspec/specs/**"
-      run: vale {staged_files}
+      run: ./scripts/vale.sh {staged_files}
 
 commit-msg:
   jobs:

@@ -9,9 +9,5 @@ bun.lock
 # Written by the release job, not by hand.
 CHANGELOG.md
 
-# Vale's downloaded style packages.
-styles/Google/
-styles/proselint/
-
 # Claude Code's own worktrees for parallel agents, not source in this repo.
 .claude/
