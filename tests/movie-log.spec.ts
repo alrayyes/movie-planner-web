@@ -1109,6 +1109,57 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(page.getByRole("alert")).toContainText("\u201cDune\u201d wasn\u2019t saved.");
   });
 
+  // #1068: without moveBefore(), Astro's swap detaches the persisted wizard,
+  // which leaves the dialog open but no longer modal.
+  async function openWizardBeforeBack(page: Page) {
+    await page.addInitScript(() => {
+      delete (Element.prototype as { moveBefore?: unknown }).moveBefore;
+    });
+    await connectOnCurrentPage(page);
+    await page.locator('site-nav a[href="/venues"]').click();
+    await expect(page).toHaveURL(/\/venues/);
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    return page.getByRole("dialog", { name: "Log a viewing" });
+  }
+
+  async function goBackAndAwaitSwap(page: Page) {
+    await page.evaluate(() => document.body.setAttribute("data-before-back", ""));
+    await page.goBack();
+    await expect(page.locator("body[data-before-back]")).toHaveCount(0);
+  }
+
+  const isModal = (element: Element) => element.matches(":modal");
+
+  test("Back leaves an open wizard modal, with what was typed", async ({ page }) => {
+    const dialog = await openWizardBeforeBack(page);
+
+    await page.locator("#wizard-search-year").focus();
+
+    await goBackAndAwaitSwap(page);
+
+    await expect.poll(() => dialog.evaluate(isModal)).toBe(true);
+    await expect(page.locator("#wizard-title")).toHaveValue("Dune");
+    await expect(page.locator("#wizard-search-year")).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+  });
+
+  test("Back keeps a panel over the wizard on top of it", async ({ page }) => {
+    const dialog = await openWizardBeforeBack(page);
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByRole("button", { name: "Add medium" }).click();
+    const panel = dialog.locator("dialog[open]");
+    await expect(panel).toBeVisible();
+
+    await goBackAndAwaitSwap(page);
+
+    await expect.poll(() => panel.evaluate(isModal)).toBe(true);
+    await page.keyboard.press("Escape");
+    await expect(panel).toBeHidden();
+    await expect.poll(() => dialog.evaluate(isModal)).toBe(true);
+  });
+
   // #1061: the wizard doesn't count as being in the way of its own messages.
   test("a save that fails behind the add medium panel is announced when it closes", async ({
     page,
