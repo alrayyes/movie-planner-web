@@ -95,6 +95,17 @@ function reannounceLostSaves() {
 		if (blocked) lostSaves[index] = { message, blocked: false };
 	}
 }
+// #1068: without moveBefore(), a page swap detaches the persisted wizard, leaving
+// its dialogs open but not modal. Not close(), whose event would reset them.
+function restoreModals() {
+	if (!dialogEl?.isConnected) return;
+	// Wizard first, so a panel inside it ends up on top.
+	for (const dialog of [dialogEl, ...dialogEl.querySelectorAll("dialog")]) {
+		if (!dialog.open || dialog.matches(":modal")) continue;
+		dialog.removeAttribute("open");
+		dialog.showModal();
+	}
+}
 // #1064: the closed wizard's stack scrolls, so bring each new toast into view.
 // biome-ignore lint/correctness/noUnusedVariables: attached in the template below, which Biome does not parse for .svelte files
 function revealToast(node: Element) {
@@ -512,7 +523,11 @@ async function openWizard() {
 }
 window.addEventListener(OPEN_LOG_VIEWING_WIZARD_EVENT, () => void openWizard());
 // #1061: navigation removes an open dialog without a close event.
-document.addEventListener("astro:after-swap", reannounceLostSaves);
+document.addEventListener("astro:after-swap", () => {
+	// #1068: first, as what counts as behind a modal depends on it.
+	restoreModals();
+	reannounceLostSaves();
+});
 </script>
 
 <!-- #1049: close doesn't bubble, so capture it. -->
