@@ -86,7 +86,6 @@ function reportLostSave(message: string) {
 	lostSaves.push({ message, blocked: behindModal() });
 }
 // #1049: a fresh object makes the keyed each mount a new alert, which is announced.
-// biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 function reannounceLostSaves() {
 	if (behindModal()) return;
 	for (const [index, { message, blocked }] of lostSaves.entries()) {
@@ -504,6 +503,8 @@ async function openWizard() {
 	dialogOpen = true;
 }
 window.addEventListener(OPEN_LOG_VIEWING_WIZARD_EVENT, () => void openWizard());
+// #1061: navigation removes an open dialog without a close event.
+document.addEventListener("astro:after-swap", reannounceLostSaves);
 </script>
 
 <!-- #1049: close doesn't bubble, so capture it. -->
