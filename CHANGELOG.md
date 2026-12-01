@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.22](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.21...movie-planner-web-v1.35.22) (2026-12-01)
+
+
+### Bug Fixes
+
+* keep an open wizard modal across a page swap ([d412acb](https://github.com/alrayyes/movie-planner-web/commit/d412acb76d4ad118ebd44663bffd63d4f1a29a7b))
+
 ## [1.35.21](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.20...movie-planner-web-v1.35.21) (2026-12-01)
 
 
