@@ -1256,6 +1256,46 @@ test.describe("log a viewing wizard (header button)", () => {
     await expect(page.getByRole("alert")).toContainText("Failed to save your venue/medium list.");
   });
 
+  // #1058: logging doesn't save the list again, so this message is the only one.
+  test("a medium save that fails while the log is saving is still reported", async ({ page }) => {
+    await connectOnCurrentPage(page);
+    let failList = () => {};
+    const listHeld = new Promise<void>((resolve) => {
+      failList = resolve;
+    });
+    let finishLog = () => {};
+    const logHeld = new Promise<void>((resolve) => {
+      finishLog = resolve;
+    });
+    await page.route(`${CREDENTIALS["caldav-url"]}**`, async (route) => {
+      const request = route.request();
+      if (request.method() !== "PUT") return route.fallback();
+      if (request.url().includes(SIDECAR_UID)) {
+        await listHeld;
+        return route.fulfill({ status: 500, body: "" });
+      }
+      await logHeld;
+      return route.fallback();
+    });
+    const dialog = page.getByRole("dialog", { name: "Log a viewing" });
+    await page.getByRole("button", { name: "Log a viewing" }).click();
+    await page.locator("#wizard-title").fill("Dune");
+    await dialog.getByRole("button", { name: "Next" }).click();
+    await dialog.getByLabel("Date").fill("2026-02-01");
+    await dialog.getByRole("button", { name: "Add medium" }).click();
+    await page.locator("#wizard-add-medium-name").fill("Netflix");
+    await page.getByRole("button", { name: "Add", exact: true }).click();
+    await dialog.getByRole("button", { name: "Log viewing" }).click();
+    const alert = page.getByRole("alert");
+
+    failList();
+    await expect(alert).toContainText("saving the picklist sidecar failed");
+    finishLog();
+    await expect(dialog).toBeHidden();
+
+    await expect(alert).toContainText("saving the picklist sidecar failed");
+  });
+
   // #1041
   test("a medium added in a reopened wizard keeps one still being saved", async ({ page }) => {
     await connectOnCurrentPage(page);
