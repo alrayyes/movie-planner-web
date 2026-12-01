@@ -1159,9 +1159,10 @@ test.describe("log a viewing wizard (header button)", () => {
     await (await submitAndClose(page, "Dune"))();
     const alerts = page.getByRole("alert");
     await expect(alerts).toHaveCount(1);
+    const failRepeat = await submitAndClose(page, "Dune");
     await alerts.evaluate((element) => element.setAttribute("data-first", ""));
 
-    await (await submitAndClose(page, "Dune"))();
+    await failRepeat();
 
     await expect(page.locator("[data-first]")).toHaveCount(0);
     await expect(alerts).toHaveCount(1);
@@ -1172,11 +1173,12 @@ test.describe("log a viewing wizard (header button)", () => {
     await connectOnCurrentPage(page);
     const titles = ["Dune", "Paddington", "Arrival", "Heat"];
     const alerts = page.getByRole("alert");
+    await page.setViewportSize({ width: 800, height: 300 });
     for (const [index, title] of titles.entries()) {
       await (await submitAndClose(page, title))();
       await expect(alerts).toHaveCount(index + 1);
     }
-    await page.setViewportSize({ width: 800, height: 300 });
+    await expect(alerts.filter({ hasText: "Heat" })).toBeInViewport({ ratio: 1 });
 
     for (const [index, title] of titles.entries()) {
       const dismiss = alerts
