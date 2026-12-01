@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.19](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.18...movie-planner-web-v1.35.19) (2026-12-01)
+
+
+### Bug Fixes
+
+* keep a list save failure on screen after a log ([d3e1879](https://github.com/alrayyes/movie-planner-web/commit/d3e1879e74435a77b4c2a52f66e19ecdaeab0292))
+* keep a list save failure on screen after a log ([ffa39d1](https://github.com/alrayyes/movie-planner-web/commit/ffa39d1b5e78a35ceb470b2a172adbd82f163056)), closes [#1058](https://github.com/alrayyes/movie-planner-web/issues/1058)
+
 ## [1.35.18](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.17...movie-planner-web-v1.35.18) (2026-11-30)
 
 
