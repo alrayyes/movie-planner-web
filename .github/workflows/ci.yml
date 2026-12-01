@@ -436,8 +436,10 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-  # Layout and structure. Style and mechanics are prose.yml — see its header
-  # comment for why they're split out.
+  # Layout, structure and Vale. Mechanics are prose.yml — see its header comment
+  # for why the tiers are split. Vale runs there too, for its report, and here
+  # because only this workflow's jobs gate a merge: Dependabot bumps the image,
+  # and a bump that breaks the check has to stay unmerged.
   prose:
     needs: changes
     if: needs.changes.outputs.prose == 'true'
@@ -454,6 +456,8 @@ jobs:
         run: bun run format:check
       - name: markdownlint
         run: bun run lint:md
+      - name: vale
+        run: ./scripts/lint-prose.sh
 
   # A hook is something you can skip, and the version number depends on
   # these messages being right, so the whole branch is checked here too.

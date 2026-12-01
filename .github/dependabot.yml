@@ -3,10 +3,9 @@
 # a floating range drifts silently and there's nothing to raise a pull
 # request about.
 #
-# Pins Dependabot can't see, updated by hand: the Vale image in prose.yml and
-# scripts/lint-prose.sh (a test keeps those two equal), the gitleaks version in
+# Pins Dependabot can't see, updated by hand: the gitleaks version in
 # gitleaks.yml, and the Baikal and Caddy images in test/integration/compose.yaml.
-# None of them lives anywhere Dependabot's ecosystems look.
+# Neither lives anywhere Dependabot's ecosystems look.
 version: 2
 
 updates:
@@ -64,5 +63,27 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
       actions-major:
+        patterns: ["*"]
+        update-types: [major]
+
+  # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
+  # changes the pipeline, not what ships.
+  - package-ecosystem: docker
+    directory: /.github/vale
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    groups:
+      vale:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      vale-major:
         patterns: ["*"]
         update-types: [major]

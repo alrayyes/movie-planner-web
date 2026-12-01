@@ -16,7 +16,10 @@ const cases: [path: string, groups: Group[]][] = [
   ["src/pages/index.astro", ["lint", "test", "security", "prose"]],
   ["tests/venues.spec.ts", ["lint", "test", "security"]],
   ["test/integration/compose.yaml", ["test", "security", "integration", "prose"]],
-  ["scripts/lint-prose.sh", ["test", "security"]],
+  ["scripts/lint-prose.sh", ["test", "security", "prose"]],
+  ["scripts/vale.sh", ["test", "security", "prose"]],
+  [".github/vale/Dockerfile", ["test", "security", "prose"]],
+  [".vale.ini", ["test", "prose"]],
   ["scripts/changed-groups.ts", ["lint", "test", "security"]],
   ["stryker.config.mjs", ["lint", "security", "mutation"]],
   ["src/lib/ui/heatmap.test.ts", ["lint", "test", "security", "integration", "mutation"]],
@@ -35,7 +38,7 @@ const cases: [path: string, groups: Group[]][] = [
   [".prettierrc.json", ["lint", "test", "security", "prose"]],
   [".markdownlint-cli2.yaml", ["security", "prose"]],
   ["openspec/changes/x/proposal.md", ["prose"]],
-  ["styles/House/accept.txt", []],
+  ["styles/config/vocabularies/House/accept.txt", ["prose"]],
   ["LICENSE", []],
 ];
 
