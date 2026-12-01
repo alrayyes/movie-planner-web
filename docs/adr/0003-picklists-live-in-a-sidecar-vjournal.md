@@ -20,8 +20,8 @@ collection. A missing journal means empty lists, and the first "add a venue" or
 
 - The calendar must accept `VJOURNAL`. On Baikal that is the "Notes" checkbox in
   the calendar's settings. With it off, connecting and logging still work, but
-  nothing added to a list survives a reload, and no error shows. The README says
-  how to check.
+  nothing added to a list survives a reload. The app reports the failed save and
+  keeps the change in memory for the next one. The README says how to check.
 - Venue entries later gained structured fields (city, country, coordinates). The
   parser still reads the older name-only form.
 - Lists are small and fetched live. The viewings cache

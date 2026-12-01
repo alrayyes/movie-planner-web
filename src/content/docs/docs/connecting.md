@@ -32,9 +32,10 @@ Your calendar also has to accept `VJOURNAL` components, which is what
 this app's venue/medium picklists are stored in. On Baikal this is the
 "Notes" checkbox on the calendar's own settings — if it's off, connecting
 and logging still work, but nothing you add to a venue or medium list
-ever survives a reload, with no error shown. See the README's
-requirements section, linked in the preceding paragraph, for how to check
-and fix it.
+survives a reload. The app tells you the list failed to save. It keeps the
+change and sends it with the next list save, until you reload the page. See
+the README's requirements section, linked in the preceding paragraph, for
+how to check and fix it.
 
 ## Which servers work
 
