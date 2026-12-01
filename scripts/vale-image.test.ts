@@ -14,7 +14,9 @@ describe("Vale image", () => {
   });
 
   test("is read from that pin by the wrapper", () => {
-    expect(read("scripts/vale.sh")).toContain(".github/vale/Dockerfile");
+    expect(read("scripts/vale.sh")).toContain(
+      "image=$(sed -n 's/^FROM //p' .github/vale/Dockerfile)",
+    );
   });
 
   test("is what the lint script and the commit hook run", () => {
@@ -28,10 +30,36 @@ describe("Vale image", () => {
   });
 
   test("is not pinned a second time", () => {
-    for (const path of [".github/workflows/prose.yml", "scripts/lint-prose.sh"]) {
+    for (const path of [
+      ".github/workflows/ci.yml",
+      ".github/workflows/prose.yml",
+      "lefthook.yml",
+      "scripts/lint-prose.sh",
+      "scripts/vale.sh",
+    ]) {
       expect(read(path)).not.toContain("jdkato/vale");
       expect(read(path)).not.toContain("ghcr.io/alrayyes/vale:");
     }
+  });
+
+  test("wakes the style job when the pin or the wrapper changes", () => {
+    const { on } = Bun.YAML.parse(read(".github/workflows/prose.yml")) as {
+      on: Record<"push" | "pull_request", { paths: string[] }>;
+    };
+    for (const { paths } of [on.push, on.pull_request]) {
+      expect(paths).toContain(".github/vale/Dockerfile");
+      expect(paths).toContain("scripts/vale.sh");
+    }
+  });
+
+  // Dependabot merges on the required checks alone, and prose.yml isn't one: a
+  // bad image bump has to fail a job ci-status waits for.
+  test("runs in a job the merge gate waits for", () => {
+    const { jobs } = Bun.YAML.parse(read(".github/workflows/ci.yml")) as {
+      jobs: Record<string, { needs?: string[]; steps: { run?: string }[] }>;
+    };
+    expect(jobs.prose?.steps.map((step) => step.run)).toContain("./scripts/lint-prose.sh");
+    expect(jobs["ci-status"]?.needs).toContain("prose");
   });
 
   test("is bumped by Dependabot", () => {

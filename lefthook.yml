@@ -120,6 +120,7 @@ pre-push:
               - codecov.yml
               - lefthook.yml
               - release-please-config.json
+              - .vale.ini
             run: bun run test:unit && bun run test:e2e --retries=2
 
     - name: biome
@@ -148,6 +149,11 @@ pre-push:
         - .markdownlint*
         - package.json
         - bun.lock
+        - .vale.ini
+        - styles/**
+        - scripts/lint-prose.sh
+        - scripts/vale.sh
+        - .github/vale/Dockerfile
       run: bun run format:check
 
     - name: markdownlint

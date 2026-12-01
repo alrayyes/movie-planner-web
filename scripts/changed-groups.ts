@@ -44,11 +44,12 @@ export const GROUPS = {
     "codecov.yml",
     "lefthook.yml",
     "release-please-config.json",
+    ".vale.ini",
   ],
   // Semgrep scans every language it has rules for.
   security: [
     "**/*.{ts,tsx,js,mjs,cjs,jsx,json,jsonc,yml,yaml,sh,html,astro,svelte}",
-    "Dockerfile*",
+    "**/Dockerfile*",
     ".github/workflows/ci.yml",
   ],
   // The Baikal-in-containers suite imports the CalDAV client and nothing else.
@@ -72,7 +73,7 @@ export const GROUPS = {
     "tsconfig.json",
     ".github/workflows/ci.yml",
   ],
-  // prettier --check and markdownlint.
+  // prettier --check, markdownlint and Vale.
   prose: [
     "**/*.{md,yml,yaml,astro}",
     ".prettierrc.json",
@@ -80,6 +81,11 @@ export const GROUPS = {
     ".markdownlint*",
     "package.json",
     "bun.lock",
+    ".vale.ini",
+    "styles/**",
+    "scripts/lint-prose.sh",
+    "scripts/vale.sh",
+    ".github/vale/Dockerfile",
   ],
 } as const;
 
