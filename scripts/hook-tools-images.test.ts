@@ -87,4 +87,25 @@ describe("hook tool images", () => {
   test("contributors are not told to expect a download", () => {
     expect(read("CONTRIBUTING.md")).not.toContain("300 MB");
   });
+
+  test("lists each path filter once", () => {
+    const { on } = Bun.YAML.parse(read(".github/workflows/prose.yml")) as {
+      on: Record<"push" | "pull_request", { paths: string[] }>;
+    };
+    for (const { paths } of [on.push, on.pull_request]) {
+      expect(new Set(paths).size).toBe(paths.length);
+    }
+  });
+
+  test("CI runs the wrapper's cases and ShellChecks it", () => {
+    const prose = read(".github/workflows/prose.yml");
+    expect(prose).toContain("./scripts/test-hook-tool.sh");
+    expect(prose).toContain("scripts/hook-tool.sh scripts/test-hook-tool.sh");
+  });
+
+  test("a GitHub repo does not look for a Forgejo pin", () => {
+    for (const path of ["scripts/hook-tool.sh", "scripts/test-hook-tool.sh"]) {
+      expect(read(path).toLowerCase()).not.toContain("forgejo");
+    }
+  });
 });

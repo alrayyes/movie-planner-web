@@ -65,8 +65,8 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
-  # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
-  # changes the pipeline, not what ships.
+  # The stub Dockerfile that pins Vale for scripts/vale.sh.
+  # ci: because it changes the pipeline, not what ships.
   - package-ecosystem: docker
     directory: /.github/vale
     schedule:
@@ -87,8 +87,8 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
-  # The stub Dockerfile that pins ltex for scripts/lint-mechanics.sh. ci: because it
-  # changes the pipeline, not what ships.
+  # The stub Dockerfile that pins ltex for scripts/lint-mechanics.sh.
+  # ci: because it changes the pipeline, not what ships.
   - package-ecosystem: docker
     directory: /.github/ltex
     schedule:
@@ -111,8 +111,8 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
-  # The stub Dockerfile that pins gitleaks for .github/workflows/gitleaks.yml and the hooks. ci: because it
-  # changes the pipeline, not what ships.
+  # The stub Dockerfile that pins gitleaks for .github/workflows/gitleaks.yml.
+  # ci: because it changes the pipeline, not what ships.
   - package-ecosystem: docker
     directory: /.github/gitleaks
     schedule:
@@ -135,8 +135,8 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
-  # The stub Dockerfile that pins ShellCheck for scripts/hook-tool.sh. ci: because it
-  # changes the pipeline, not what ships.
+  # The stub Dockerfile that pins ShellCheck for scripts/hook-tool.sh.
+  # ci: because it changes the pipeline, not what ships.
   - package-ecosystem: docker
     directory: /.github/shellcheck
     schedule:

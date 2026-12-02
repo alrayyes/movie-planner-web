@@ -20,10 +20,10 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 
 top=$(git rev-parse --show-toplevel)
-# The pin is wherever the forge's bot reads it: a workflow or a Dockerfile.
-image=$(cd "$top" && grep -rhoE "$repo:[^[:space:]]+@sha256:[0-9a-f]{64}" .forgejo .github 2>/dev/null | head -n 1) || true
+# The pin is where Dependabot reads it: a workflow or a Dockerfile.
+image=$(cd "$top" && grep -rhoE "$repo:[^[:space:]]+@sha256:[0-9a-f]{64}" .github 2>/dev/null | head -n 1) || true
 if [ -z "$image" ]; then
-  echo "no $tool image pinned by tag and digest under .forgejo or .github" >&2
+  echo "no $tool image pinned by tag and digest under .github" >&2
   exit 1
 fi
 
