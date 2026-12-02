@@ -418,14 +418,16 @@ test.describe("docs", () => {
         const paneBox = await pane.boundingBox();
         expect(paneBox?.y).toBeGreaterThanOrEqual((buttonBox?.y ?? 0) + (buttonBox?.height ?? 0));
         // Left of the button, the strip belongs to the menu, not the page.
-        const above = await page.evaluate(() =>
-          [20, 150, 300].map((x) => document.elementFromPoint(x, 20)?.className),
+        const above = await page.evaluate(
+          (y) => [20, 150, 300].map((x) => document.elementFromPoint(x, y)?.matches("nav.sidebar")),
+          (paneBox?.y ?? 0) - 1,
         );
-        expect(above).toEqual([
-          "sidebar print:hidden",
-          "sidebar print:hidden",
-          "sidebar print:hidden",
-        ]);
+        expect(above).toEqual([true, true, true]);
+        const menuColour = await pane.evaluate((el) => getComputedStyle(el).backgroundColor);
+        const stripColour = await page
+          .locator("nav.sidebar")
+          .evaluate((el) => getComputedStyle(el, "::before").backgroundColor);
+        expect(stripColour).toBe(menuColour);
       });
     }
 
