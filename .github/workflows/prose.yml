@@ -22,6 +22,10 @@ on:
       - scripts/lint-prose.sh
       - scripts/vale.sh
       - .github/vale/Dockerfile
+      - .github/ltex/Dockerfile
+      - .github/shellcheck/Dockerfile
+      - scripts/hook-tool.sh
+      - scripts/test-hook-tool.sh
       - scripts/lint-mechanics.sh
       - scripts/test-lint-mechanics.sh
       - .github/workflows/prose.yml
@@ -35,6 +39,10 @@ on:
       - scripts/lint-prose.sh
       - scripts/vale.sh
       - .github/vale/Dockerfile
+      - .github/ltex/Dockerfile
+      - .github/shellcheck/Dockerfile
+      - scripts/hook-tool.sh
+      - scripts/test-hook-tool.sh
       - scripts/lint-mechanics.sh
       - scripts/test-lint-mechanics.sh
       - .github/workflows/prose.yml
@@ -50,9 +58,8 @@ concurrency:
 env:
   LEFTHOOK: "0"
 
-# Vale is pinned in .github/vale/Dockerfile. ltex-ls-plus is pinned inside
-# scripts/lint-mechanics.sh, so the hook and this workflow cannot install
-# different versions of it.
+# Vale, ltex and ShellCheck each run from the image a stub Dockerfile under
+# .github/ pins, the same one the pre-push hook runs.
 
 jobs:
   # Mechanics: grammar, spelling, the phonetic article. These have a right
@@ -64,7 +71,10 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Check the mechanics hook
-        run: ./scripts/test-lint-mechanics.sh && shellcheck scripts/test-lint-mechanics.sh
+        run: |
+          ./scripts/test-lint-mechanics.sh
+          ./scripts/test-hook-tool.sh
+          ./scripts/hook-tool.sh shellcheck scripts/test-lint-mechanics.sh scripts/hook-tool.sh scripts/test-hook-tool.sh
 
       - name: Check the prose this repository owns
         # The same script the pre-push hook runs, so the two cannot disagree

@@ -3,9 +3,8 @@
 # a floating range drifts silently and there's nothing to raise a pull
 # request about.
 #
-# Pins Dependabot can't see, updated by hand: the gitleaks version in
-# gitleaks.yml, and the Baikal and Caddy images in test/integration/compose.yaml.
-# Neither lives anywhere Dependabot's ecosystems look.
+# Pins Dependabot can't see, updated by hand: the Baikal and Caddy images in
+# test/integration/compose.yaml. They live nowhere Dependabot's ecosystems look.
 version: 2
 
 updates:
@@ -66,8 +65,8 @@ updates:
         patterns: ["*"]
         update-types: [major]
 
-  # The stub Dockerfile that pins Vale for scripts/vale.sh. ci: because it
-  # changes the pipeline, not what ships.
+  # The stub Dockerfile that pins Vale for scripts/vale.sh.
+  # ci: because it changes the pipeline, not what ships.
   - package-ecosystem: docker
     directory: /.github/vale
     schedule:
@@ -85,5 +84,77 @@ updates:
         patterns: ["*"]
         update-types: [minor, patch]
       vale-major:
+        patterns: ["*"]
+        update-types: [major]
+
+  # The stub Dockerfile that pins ltex for scripts/lint-mechanics.sh.
+  # ci: because it changes the pipeline, not what ships.
+  - package-ecosystem: docker
+    directory: /.github/ltex
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    # A group, even of one, keeps a bump on Dependabot's lowercase group-title
+    # template, which passes commitlint's subject-case rule.
+    groups:
+      ltex:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      ltex-major:
+        patterns: ["*"]
+        update-types: [major]
+
+  # The stub Dockerfile that pins gitleaks for .github/workflows/gitleaks.yml.
+  # ci: because it changes the pipeline, not what ships.
+  - package-ecosystem: docker
+    directory: /.github/gitleaks
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    # A group, even of one, keeps a bump on Dependabot's lowercase group-title
+    # template, which passes commitlint's subject-case rule.
+    groups:
+      gitleaks:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      gitleaks-major:
+        patterns: ["*"]
+        update-types: [major]
+
+  # The stub Dockerfile that pins ShellCheck for scripts/hook-tool.sh.
+  # ci: because it changes the pipeline, not what ships.
+  - package-ecosystem: docker
+    directory: /.github/shellcheck
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: ci
+      include: scope
+    # A group, even of one, keeps a bump on Dependabot's lowercase group-title
+    # template, which passes commitlint's subject-case rule.
+    groups:
+      shellcheck:
+        patterns: ["*"]
+        update-types: [minor, patch]
+      shellcheck-major:
         patterns: ["*"]
         update-types: [major]
