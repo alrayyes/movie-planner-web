@@ -199,15 +199,24 @@ body {
     position: sticky;
     top: 0;
     z-index: var(--sl-z-index-toc);
+    /* The bar and its top border only, so the open list lies over the page
+       instead of pushing it down. */
+    height: calc(var(--sl-mobile-toc-height) + 1px);
   }
 
   [data-has-sidebar] mobile-starlight-toc nav {
     position: static;
   }
 
-  /* Room for the bar alone above a heading that's been jumped to. */
+  /* Room for the bar above whatever is jumped or tabbed to. On the content, not
+     as `scroll-padding-top` on the page: that also covers the bar itself, and
+     focusing something inside it then scrolls the page to get it out. */
   html[data-has-sidebar] {
-    scroll-padding-top: calc(1.5rem + var(--sl-mobile-toc-height));
+    scroll-padding-top: 0;
+  }
+
+  [data-has-sidebar] .main-pane :is([id], a, button, summary, [tabindex]) {
+    scroll-margin-top: calc(1.5rem + var(--sl-mobile-toc-height));
   }
 }
 

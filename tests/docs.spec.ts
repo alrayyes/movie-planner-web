@@ -324,6 +324,46 @@ test.describe("docs", () => {
       });
     }
 
+    for (const width of [390, 900]) {
+      for (const scrollY of [0, 1500]) {
+        test(`opens over the page without moving it, at ${width}px scrolled to ${scrollY}`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto("/docs/connecting/");
+          await page.evaluate((y) => window.scrollTo(0, y), scrollY);
+          const position = () =>
+            page.evaluate(() => ({
+              scroll: window.scrollY,
+              title: document.querySelector("h1")?.getBoundingClientRect().y,
+            }));
+          const before = await position();
+
+          await page.locator(BAR).click();
+          await expect(page.locator("mobile-starlight-toc .dropdown")).toBeVisible();
+
+          expect(await position()).toEqual(before);
+
+          // By keyboard too: focusing into the stuck bar mustn't scroll.
+          await page.keyboard.press("Tab");
+          expect(await position()).toEqual(before);
+        });
+      }
+    }
+
+    test("leaves a link tabbed back to uncovered by the bar", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto("/docs/connecting/");
+      const link = page.getByRole("main").getByRole("link").first();
+      // Just past it, so focusing it has to scroll back up.
+      await link.evaluate((el) => window.scrollTo(0, el.getBoundingClientRect().bottom + 200));
+
+      await link.evaluate((el: HTMLElement) => el.focus());
+
+      const bar = await boxOf(page, BAR);
+      expect((await link.boundingBox())?.y).toBeGreaterThanOrEqual(bar.y + bar.height);
+    });
+
     test("keeps the current section's name clear of the mobile menu button", async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 800 });
       await page.goto("/docs/connecting/");
