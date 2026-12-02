@@ -103,9 +103,9 @@ describe("hook tool images", () => {
     expect(prose).toContain("scripts/hook-tool.sh scripts/test-hook-tool.sh");
   });
 
-  test("a GitHub repo does not look for a Forgejo pin", () => {
-    for (const path of ["scripts/hook-tool.sh", "scripts/test-hook-tool.sh"]) {
-      expect(read(path).toLowerCase()).not.toContain("forgejo");
-    }
+  test("the wrapper reads pins from .github and nowhere else", () => {
+    const script = read("scripts/hook-tool.sh");
+    expect(script).toContain(".github 2>/dev/null");
+    expect(script).not.toMatch(/grep[^\n]*\s\.(?!github\b)[a-z]+\s/);
   });
 });
