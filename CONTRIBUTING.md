@@ -16,11 +16,12 @@ for whoever runs it.
   one place the image is pinned, and Dependabot bumps it there. In an older
   clone, delete anything untracked that's left under `styles/`.
 
-  `ltex-cli-plus` needs nothing installed: the hook fetches and caches it
-  on first use. The pre-push hook checks only the Markdown in your push, and
-  all of it when `.ltex.json` or `scripts/lint-mechanics.sh` changed, so a push
-  with no prose never starts the JVM. CI, and `bun run lint:mechanics` by hand,
-  check every document.
+  `ltex-cli-plus` and ShellCheck run from images pinned under `.github/ltex/` and
+  `.github/shellcheck/`, so you need Docker and nothing else; the first run pulls
+  the image. The pre-push hook checks only the Markdown in your push, and all of
+  it when `.ltex.json`, `scripts/lint-mechanics.sh` or the LTeX pin changed, so
+  a push with no prose never starts the JVM. CI, and `bun run lint:mechanics` by
+  hand, check every document.
 
 One command installs the linter, the git hooks, and their dependencies:
 
