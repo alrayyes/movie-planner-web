@@ -1,3 +1,10 @@
+/* #1085: global.css also loads on /docs/, and cascade layers rank by first
+   mention. Left to itself, Starlight's layers come after Tailwind's, so its
+   reset (`* { margin: 0 }`) beat every margin utility in the shared header and
+   footer. Starlight goes between Tailwind's base and its utilities:
+   https://starlight.astro.build/guides/css-and-tailwind/ */
+@layer theme, base, starlight, components, utilities;
+
 @import "tailwindcss";
 
 /* #65: a UX audit flagged the implicit browser default sans stack as
@@ -116,23 +123,26 @@ body {
 }
 
 /* #451: Starlight's own PageFrame pins its Header slot as a full-width,
-   fixed-height bar (`--sl-nav-height`, a single Starlight-sized row) and
-   reserves that same height as top padding on the content column below
-   it. This app's own header (astro.config.mjs's `components.Header`,
-   src/components/starlight/Header.astro) is taller — a title row plus
-   the nav row below it — and, like every other page, just flows in the
-   normal document instead of staying pinned to the viewport top. These
-   selectors (`[data-has-sidebar]`, `.header`, `.main-frame`,
-   `.sidebar-pane`) are Starlight's own, used only under /docs/ — this
-   app's own markup uses none of them, so nothing outside docs pages is
-   affected. Unlayered custom CSS (loaded via `customCss`) already wins
-   the cascade over Starlight's own `@layer starlight.core` rules with no
-   `!important` needed — Starlight's documented override mechanism for
-   exactly this. */
-[data-has-sidebar] .header {
+   fixed-height bar (`--sl-nav-height`). This app's own header
+   (src/components/starlight/Header.astro) is taller and, like on every other
+   page, flows in the normal document with no bar of its own. These selectors
+   (`[data-has-sidebar]`, `.page`, `.header`, `.main-frame`, `.sidebar-pane`,
+   `.right-sidebar`) are Starlight's own, used only under /docs/. Unlayered
+   custom CSS (loaded via `customCss`) wins over Starlight's layered rules
+   with no `!important`. The background stays opaque and matches `body`'s,
+   because Starlight's fixed mobile table of contents sits underneath. The
+   header is reached through `.page >`, because code blocks have a `.header`
+   of their own. */
+[data-has-sidebar] .page > .header {
   position: static;
   height: auto;
-  padding-inline-end: var(--sl-nav-pad-x);
+  padding: 0;
+  border-bottom: 0;
+  background-color: var(--color-slate-50);
+}
+
+:root.dark[data-has-sidebar] .page > .header {
+  background-color: var(--color-slate-900);
 }
 
 [data-has-sidebar] .main-frame {
@@ -146,9 +156,51 @@ body {
   inset-block-start: 0;
 }
 
+/* #1085: Starlight fixes both side columns to the top of the viewport, which
+   put them under a header that isn't pinned. From its own sidebar breakpoint
+   they are sticky instead: they start below the header and stay in view once
+   it has scrolled away. */
+@media screen and (min-width: 50rem) {
+  [data-has-sidebar] .page {
+    display: grid;
+    grid-template-columns: var(--sl-sidebar-width) minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  [data-has-sidebar] .page > .header {
+    grid-column: 1 / -1;
+  }
+
+  [data-has-sidebar] .sidebar-pane {
+    position: sticky;
+    width: auto;
+    height: 100vh;
+  }
+
+  [data-has-sidebar] .main-frame {
+    grid-column: 2;
+    padding-inline-start: 0;
+  }
+}
+
+@media (min-width: 72rem) {
+  [data-has-sidebar] .right-sidebar {
+    position: sticky;
+    padding-top: 0;
+  }
+}
+
 /* No "Fork me on GitHub" ribbon on docs pages (Layout.astro's own body
    markup, not part of the header/footer #451 shares onto /docs/) —
    nothing to reserve this clearance for there. */
 [data-has-sidebar] .header-actions {
   margin-right: 0;
+}
+
+/* #1085: below Starlight's sidebar breakpoint its menu button is fixed in the
+   top-right corner, level with the header's own controls. */
+@media (max-width: 49.99rem) {
+  [data-has-sidebar] .header-actions {
+    margin-right: 3rem;
+  }
 }

@@ -169,6 +169,108 @@ test.describe("docs", () => {
     });
   });
 
+  // #1085: the shared header was there but didn't look or sit like it does on
+  // the rest of the site, and it lay over Starlight's own navigation. Only a
+  // real browser can prove it: it's all cascade and layout.
+  test.describe("header layout", () => {
+    async function headerLayout(page: Page, path: string) {
+      await page.goto(path);
+      await expect(page.locator("site-nav a").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const logo = page.locator("header a[href='/']");
+      return {
+        logo: await logo.boundingBox(),
+        nav: await page.locator("site-nav").boundingBox(),
+        font: await logo.evaluate((el) => {
+          const style = getComputedStyle(el);
+          return `${style.fontFamily} ${style.fontSize}/${style.lineHeight}`;
+        }),
+      };
+    }
+
+    for (const width of [1280, 390]) {
+      test(`matches the rest of the site at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+
+        const app = await headerLayout(page, "/");
+        const docs = await headerLayout(page, "/docs/");
+
+        expect(docs).toEqual(app);
+      });
+    }
+
+    test("leaves the sidebar and table of contents uncovered, and the sidebar stays in view", async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.goto("/docs/connecting/");
+
+      const sidebarLink = page
+        .getByRole("navigation", { name: "Main" })
+        .getByRole("link", { name: "Overview", exact: true });
+      const tocLink = page.getByRole("link", { name: "Which servers work" }).first();
+      // A trial click fails while anything else would receive it.
+      await sidebarLink.click({ trial: true, timeout: 2000 });
+      await tocLink.click({ trial: true, timeout: 2000 });
+
+      await page.evaluate(() => window.scrollTo(0, 1000));
+      await expect(sidebarLink).toBeInViewport();
+      await expect(tocLink).toBeInViewport();
+    });
+
+    // Expressive Code's terminal frames have a `.header` too, so a selector
+    // meant for the page header must not reach them.
+    // The colours are Expressive Code's own. Asserting them, rather than "not
+    // the page colour", because Chromium reports the page's as oklch().
+    for (const [scheme, background] of [
+      ["light", "rgb(237, 238, 243)"],
+      ["dark", "rgb(23, 24, 28)"],
+    ] as const) {
+      test(`leaves a code block's title bar alone in ${scheme} mode`, async ({ page }) => {
+        await page.emulateMedia({ colorScheme: scheme });
+        await page.goto("/docs/import-export/");
+
+        const bar = page.locator("figure figcaption.header").first();
+
+        await expect(bar).toHaveCSS("background-color", background);
+        const box = await bar.boundingBox();
+        expect(box?.height).toBeGreaterThan(30);
+      });
+    }
+
+    test("prints without an empty sidebar column", async ({ page }) => {
+      await page.setViewportSize({ width: 1047, height: 800 });
+      await page.emulateMedia({ media: "print" });
+      await page.goto("/docs/connecting/");
+
+      const main = await page.locator(".main-frame").boundingBox();
+
+      expect(main?.x).toBe(0);
+    });
+
+    test("keeps the mobile menu button clear of the theme toggle", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto("/docs/");
+
+      const menu = page.getByRole("button", { name: "Menu" });
+      const toggle = page.getByRole("switch", { name: /switch to (dark|light) mode/i });
+      await toggle.click({ trial: true, timeout: 2000 });
+      const menuBox = await menu.boundingBox();
+      const toggleBox = await toggle.boundingBox();
+      if (menuBox === null || toggleBox === null) {
+        throw new Error("expected both the menu button and the theme toggle to have a box");
+      }
+      expect(toggleBox.x + toggleBox.width).toBeLessThanOrEqual(menuBox.x);
+
+      await menu.click();
+      await expect(
+        page
+          .getByRole("navigation", { name: "Main" })
+          .getByRole("link", { name: "Keyboard shortcuts", exact: true }),
+      ).toBeVisible();
+    });
+  });
+
   // #392: Starlight manages its own theme independently (its own
   // localStorage key, its own <html data-theme> attribute) — an
   // explicit choice made on the main app (a different key, a .dark
