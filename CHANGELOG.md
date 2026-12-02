@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.35.23](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.22...movie-planner-web-v1.35.23) (2026-12-02)
+
+
+### Bug Fixes
+
+* **docs:** keep the mobile menu clear of its close button ([b44a35b](https://github.com/alrayyes/movie-planner-web/commit/b44a35b9900ddcd1c683ae349b5f720381163673))
+* **docs:** keep the mobile menu clear of its close button ([642bb0c](https://github.com/alrayyes/movie-planner-web/commit/642bb0ca940355793a408e7bd2f4ca2c997568a2)), closes [#1088](https://github.com/alrayyes/movie-planner-web/issues/1088)
+* **docs:** lay out the docs header like the rest of the site ([94ef4e2](https://github.com/alrayyes/movie-planner-web/commit/94ef4e293df10c8a70b7244b64c7705989a472e8))
+* **docs:** lay out the docs header like the rest of the site ([9c09abe](https://github.com/alrayyes/movie-planner-web/commit/9c09abe6d80d11815aa6c4be1befcd008dda5675)), closes [#1085](https://github.com/alrayyes/movie-planner-web/issues/1085)
+* **docs:** open the "On this page" list over the page ([3b3562f](https://github.com/alrayyes/movie-planner-web/commit/3b3562f79ff0ce62ef9555d7b1b1817e2494f4f7))
+* **docs:** stick the mobile "On this page" bar to the top ([a01bc62](https://github.com/alrayyes/movie-planner-web/commit/a01bc62c15412300ad0f3dd06175ab00b25d96fe))
+* **docs:** stick the mobile "On this page" bar to the top ([dcba6c6](https://github.com/alrayyes/movie-planner-web/commit/dcba6c656db2d719f6bbdd5d821264ede4d914cd)), closes [#1086](https://github.com/alrayyes/movie-planner-web/issues/1086)
+
 ## [1.35.22](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.21...movie-planner-web-v1.35.22) (2026-12-01)
 
 
