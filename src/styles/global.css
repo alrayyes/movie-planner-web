@@ -130,7 +130,7 @@ body {
    `.right-sidebar`) are Starlight's own, used only under /docs/. Unlayered
    custom CSS (loaded via `customCss`) wins over Starlight's layered rules
    with no `!important`. The background stays opaque and matches `body`'s,
-   because Starlight's fixed mobile table of contents sits underneath. The
+   because content scrolls beneath Starlight's own fixed chrome. The
    header is reached through `.page >`, because code blocks have a `.header`
    of their own. */
 [data-has-sidebar] .page > .header {
@@ -190,6 +190,27 @@ body {
   }
 }
 
+/* #1086: below the right-hand column's breakpoint, Starlight fixes its "On this
+   page" bar under a header bar of its own height. It sticks instead: below this
+   header at first, then at the top of the viewport. The container sticks, not
+   the bar, whose own parents are no taller than it is. */
+@media screen and (max-width: 71.99rem) {
+  [data-has-sidebar] .right-sidebar-container {
+    position: sticky;
+    top: 0;
+    z-index: var(--sl-z-index-toc);
+  }
+
+  [data-has-sidebar] mobile-starlight-toc nav {
+    position: static;
+  }
+
+  /* Room for the bar alone above a heading that's been jumped to. */
+  html[data-has-sidebar] {
+    scroll-padding-top: calc(1.5rem + var(--sl-mobile-toc-height));
+  }
+}
+
 /* No "Fork me on GitHub" ribbon on docs pages (Layout.astro's own body
    markup, not part of the header/footer #451 shares onto /docs/) —
    nothing to reserve this clearance for there. */
@@ -202,5 +223,10 @@ body {
 @media (max-width: 49.99rem) {
   [data-has-sidebar] .header-actions {
     margin-right: 3rem;
+  }
+
+  /* #1086: and level with the "On this page" bar once that's at the top. */
+  [data-has-sidebar] mobile-starlight-toc summary {
+    padding-inline-end: calc(var(--sl-nav-pad-x) + var(--sl-menu-button-size) + var(--sl-nav-gap));
   }
 }

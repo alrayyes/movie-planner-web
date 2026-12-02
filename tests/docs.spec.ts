@@ -271,6 +271,81 @@ test.describe("docs", () => {
     });
   });
 
+  // #1086: Starlight pins its mobile table of contents under a header bar of
+  // its own height, and this header isn't pinned.
+  test.describe("mobile table of contents", () => {
+    async function boxOf(page: Page, selector: string) {
+      const box = await page.locator(selector).boundingBox();
+      if (box === null) {
+        throw new Error(`expected ${selector} to have a box`);
+      }
+      return box;
+    }
+    const BAR = "mobile-starlight-toc summary";
+
+    // 390px has the mobile menu; 900px has the sidebar but not yet the
+    // right-hand table of contents.
+    for (const width of [390, 900]) {
+      test(`sits below the header, then flush with the top once scrolled, at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/docs/connecting/");
+
+        const header = await boxOf(page, ".page > .header");
+        expect((await boxOf(page, BAR)).y).toBeGreaterThanOrEqual(header.y + header.height);
+        await page.locator(BAR).click({ trial: true, timeout: 2000 });
+
+        await page.evaluate(() => window.scrollTo(0, 1000));
+
+        // Starlight's own 1px top border.
+        await expect.poll(async () => (await boxOf(page, "mobile-starlight-toc nav")).y).toBe(0);
+        await page.locator(BAR).click({ trial: true, timeout: 2000 });
+      });
+
+      test(`leaves a picked section's heading uncovered at ${width}px`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/docs/connecting/");
+
+        await page.locator(BAR).click();
+        await page.locator("mobile-starlight-toc").getByRole("link", { name: "OMDb key" }).click();
+
+        const heading = page.getByRole("heading", { name: "OMDb key (optional)" });
+        await expect(heading).toBeInViewport();
+        await expect
+          .poll(async () => {
+            const bar = await boxOf(page, BAR);
+            const title = await heading.boundingBox();
+            return (title?.y ?? 0) - (bar.y + bar.height);
+          })
+          .toBeGreaterThanOrEqual(0);
+        // Not left far below it either, as room for a pinned header would.
+        expect((await heading.boundingBox())?.y).toBeLessThan(110);
+      });
+    }
+
+    test("keeps the current section's name clear of the mobile menu button", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto("/docs/connecting/");
+      await page.evaluate(() => window.scrollTo(0, 1000));
+
+      const current = page.locator("mobile-starlight-toc .display-current");
+      await expect(current).not.toBeEmpty();
+      const menu = await page.getByRole("button", { name: "Menu" }).boundingBox();
+      const text = await current.boundingBox();
+      expect((text?.x ?? 0) + (text?.width ?? 0)).toBeLessThanOrEqual(menu?.x ?? 0);
+    });
+
+    test("introduces no accessibility violations when open", async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto("/docs/connecting/");
+      await page.locator(BAR).click();
+
+      const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+      expect(results.violations).toEqual([]);
+    });
+  });
+
   // #392: Starlight manages its own theme independently (its own
   // localStorage key, its own <html data-theme> attribute) — an
   // explicit choice made on the main app (a different key, a .dark
