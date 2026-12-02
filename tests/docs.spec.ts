@@ -386,6 +386,67 @@ test.describe("docs", () => {
     });
   });
 
+  // #1088: the sidebar popover is in the top layer, so anything of it over the
+  // menu button takes the button's clicks.
+  test.describe("mobile sidebar menu", () => {
+    async function openMenu(page: Page, scrollY = 0) {
+      await page.setViewportSize({ width: 390, height: 800 });
+      await page.goto("/docs/connecting/");
+      await page.evaluate((y) => window.scrollTo(0, y), scrollY);
+      const button = page.getByRole("button", { name: "Menu" });
+      await button.click();
+      const pane = page.locator("#starlight__sidebar");
+      await expect(pane).toBeVisible();
+      return { button, pane };
+    }
+
+    for (const scrollY of [0, 1500]) {
+      test(`closes with the button that opened it, scrolled to ${scrollY}`, async ({ page }) => {
+        const { button, pane } = await openMenu(page, scrollY);
+
+        await button.click({ timeout: 2000 });
+
+        await expect(pane).toBeHidden();
+      });
+
+      test(`starts below its close button, with no page showing above, scrolled to ${scrollY}`, async ({
+        page,
+      }) => {
+        const { button, pane } = await openMenu(page, scrollY);
+
+        const buttonBox = await button.boundingBox();
+        const paneBox = await pane.boundingBox();
+        expect(paneBox?.y).toBeGreaterThanOrEqual((buttonBox?.y ?? 0) + (buttonBox?.height ?? 0));
+        // Left of the button, the strip belongs to the menu, not the page.
+        const above = await page.evaluate(() =>
+          [20, 150, 300].map((x) => document.elementFromPoint(x, 20)?.className),
+        );
+        expect(above).toEqual([
+          "sidebar print:hidden",
+          "sidebar print:hidden",
+          "sidebar print:hidden",
+        ]);
+      });
+    }
+
+    test("still follows a picked link", async ({ page }) => {
+      const { pane } = await openMenu(page);
+
+      await pane.getByRole("link", { name: "Keyboard shortcuts", exact: true }).click();
+
+      await expect(
+        page.getByRole("heading", { name: "Keyboard shortcuts", level: 1 }),
+      ).toBeVisible();
+    });
+
+    test("introduces no accessibility violations when open", async ({ page }) => {
+      await openMenu(page);
+
+      const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+      expect(results.violations).toEqual([]);
+    });
+  });
+
   // #392: Starlight manages its own theme independently (its own
   // localStorage key, its own <html data-theme> attribute) — an
   // explicit choice made on the main app (a different key, a .dark

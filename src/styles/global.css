@@ -149,11 +149,19 @@ body {
   padding-top: 0;
 }
 
-/* The mobile sidebar popover no longer needs to reserve space for a
-   fixed header above it — it can cover the full viewport height like
-   any other full-screen mobile nav overlay. */
-[data-has-sidebar] .sidebar-pane {
-  inset-block-start: 0;
+/* #1088: the mobile menu keeps Starlight's own start, below its menu button: as
+   a popover it paints over the button otherwise. With no header bar pinned there
+   the page would show through above it, so a strip in the menu's colour covers
+   that, under the button. */
+@media screen and (max-width: 49.99rem) {
+  [data-has-sidebar] .sidebar:has(:popover-open)::before {
+    content: "";
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: var(--sl-z-index-navbar);
+    height: var(--sl-nav-height);
+    background-color: var(--sl-color-black);
+  }
 }
 
 /* #1085: Starlight fixes both side columns to the top of the viewport, which
@@ -173,6 +181,7 @@ body {
 
   [data-has-sidebar] .sidebar-pane {
     position: sticky;
+    inset-block-start: 0;
     width: auto;
     height: 100vh;
   }
