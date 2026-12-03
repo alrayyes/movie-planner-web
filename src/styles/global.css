@@ -204,6 +204,13 @@ body {
     position: sticky;
     padding-top: 0;
   }
+
+  /* #1097: nothing is pinned here, so a picked heading needs no room for a
+     header. Left lower, it lands under the band the "On this page" list watches
+     (patches/@astrojs%2Fstarlight) and the section before is marked. */
+  html[data-has-sidebar] {
+    scroll-padding-top: 1.5rem;
+  }
 }
 
 /* #1086: below the right-hand column's breakpoint, Starlight fixes its "On this
