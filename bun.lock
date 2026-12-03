@@ -46,6 +46,9 @@
   "trustedDependencies": [
     "lefthook",
   ],
+  "patchedDependencies": {
+    "@astrojs/starlight@0.43.1": "patches/@astrojs%2Fstarlight@0.43.1.patch",
+  },
   "overrides": {
     "js-yaml": "4.3.2",
     "katex": "0.18.2",

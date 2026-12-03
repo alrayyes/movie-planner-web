@@ -1,0 +1,41 @@
+diff --git a/dist/components-internals/TableOfContents/starlight-toc.js b/dist/components-internals/TableOfContents/starlight-toc.js
+index 21677f143a21645ae91c2b9f49c04b9ca27ad218..633a5e720d087ebc471fb4e506c784c22bcceb11 100644
+--- a/dist/components-internals/TableOfContents/starlight-toc.js
++++ b/dist/components-internals/TableOfContents/starlight-toc.js
+@@ -58,12 +58,21 @@ var StarlightTOC = class extends HTMLElement {
+ 			`main > *:not(:has(${this.tocHeadingSelector}))`
+ 		].join());
+ 		let observer;
++		let rootMargin;
+ 		const observe = () => {
+ 			if (observer) return;
+-			observer = new IntersectionObserver(setCurrent, { rootMargin: this.getRootMargin() });
++			rootMargin = this.getRootMargin();
++			observer = new IntersectionObserver(setCurrent, { rootMargin });
+ 			toObserve.forEach((h) => observer.observe(h));
+ 		};
+ 		observe();
++		// movie-planner-web#1090: this header scrolls away, so the band follows it.
++		window.addEventListener("scroll", () => {
++			if (!observer || rootMargin === this.getRootMargin()) return;
++			observer.disconnect();
++			observer = void 0;
++			observe();
++		}, { passive: true });
+ 		let timeout;
+ 		window.addEventListener("resize", () => {
+ 			if (observer) {
+@@ -76,7 +85,12 @@ var StarlightTOC = class extends HTMLElement {
+ 	};
+ 	getRootMargin() {
+ 		/** Start intersections at nav height + 2rem padding. */
+-		const top = (document.querySelector("header")?.getBoundingClientRect().height || 0) + (this.querySelector("summary")?.getBoundingClientRect().height || 0) + 32;
++		// movie-planner-web#1090: the bar sticks to the top once this header has
++		// scrolled away, so for the bar only the header still on screen counts.
++		const bar = this.querySelector("summary");
++		const header = document.querySelector("header")?.getBoundingClientRect();
++		const above = (bar ? Math.max(0, header?.bottom || 0) : header?.height) || 0;
++		const top = above + (bar?.getBoundingClientRect().height || 0) + 32;
+ 		return `-${top}px 0% ${top + 53 - document.documentElement.clientHeight}px`;
+ 	}
+ };

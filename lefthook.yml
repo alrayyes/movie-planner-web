@@ -102,6 +102,7 @@ pre-push:
               - test/**
               - public/**
               - docs/**
+              - patches/**
               - "*.md"
               - .github/**
               - package.json

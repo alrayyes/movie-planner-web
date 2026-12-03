@@ -283,6 +283,99 @@ test.describe("docs", () => {
     }
     const BAR = "mobile-starlight-toc summary";
 
+    // #1090: Starlight's scroll-spy measures from the bottom of a header it
+    // takes to be pinned, so a short section fell above what it watched.
+    // The fix is a patch to Starlight in `patches/`.
+    const CURRENT = "mobile-starlight-toc .display-current";
+
+    // The scroll-spy answers a moment after the scroll, so a name that is right
+    // at once can still move on. Frames, then idle time, let it have its say.
+    const settle = (page: Page) =>
+      page.evaluate(async () => {
+        for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      });
+
+    // The bar naming the first section also says the scroll-spy has started.
+    async function openAt(page: Page, width: number, path: string) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await expect(page.locator(CURRENT)).toHaveText("Overview");
+    }
+
+    // The wide layout lists the sections down the right instead of in the bar.
+    const RIGHT = ".right-sidebar starlight-toc";
+
+    async function expectPicksNamed(page: Page, width: number, path: string) {
+      const wide = width >= 1152;
+      const current = wide ? `${RIGHT} a[aria-current="true"]` : CURRENT;
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await expect(page.locator(current)).toHaveText("Overview");
+
+      const links = page.locator(wide ? `${RIGHT} a` : "mobile-starlight-toc .dropdown a");
+      let reached = 0;
+      for (let i = 0; i < (await links.count()); i++) {
+        const name = (await links.nth(i).textContent())?.trim() ?? "";
+        const id = decodeURIComponent((await links.nth(i).getAttribute("href")) ?? "").slice(1);
+        if (!wide) await page.locator("mobile-starlight-toc summary").click();
+        await links.nth(i).click();
+        await settle(page);
+        // The last sections of a page can't scroll far enough to become current.
+        const stuckShort = await page.evaluate((id) => {
+          const end = document.documentElement.scrollHeight - window.innerHeight;
+          const y = document.getElementById(id)?.getBoundingClientRect().y ?? 0;
+          return window.scrollY >= end - 1 && y > 100;
+        }, id);
+        if (stuckShort) continue;
+        // #1097: the wide list gets this one wrong with or without our patch.
+        if (wide && path === "/docs/import-export/" && name === "Overview") continue;
+        reached++;
+        const named = (await page.locator(current).textContent())?.trim();
+        expect.soft(named, `after picking ${name}`).toBe(name);
+      }
+      expect(reached).toBeGreaterThan(1);
+    }
+
+    for (const path of ["/docs/import-export/", "/docs/connecting/"]) {
+      for (const width of [390, 900, 1280]) {
+        test(`names each section picked from it, ${path} at ${width}px`, async ({ page }) => {
+          await expectPicksNamed(page, width, path);
+        });
+      }
+    }
+
+    for (const width of [390, 900]) {
+      test(`names the first section again back at the top, at ${width}px`, async ({ page }) => {
+        await openAt(page, width, "/docs/import-export/");
+        await page.evaluate(() => window.scrollTo(0, 900));
+        await expect(page.locator(CURRENT)).not.toHaveText("Overview");
+
+        await page.keyboard.press("Home");
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        await settle(page);
+
+        await expect(page.locator(CURRENT)).toHaveText("Overview");
+      });
+
+      test(`names the section whose heading is scrolled up to the bar, at ${width}px`, async ({
+        page,
+      }) => {
+        await openAt(page, width, "/docs/import-export/");
+        const title = page.locator("h1#_top");
+        const top = await title.evaluate((el) => el.getBoundingClientRect().y + window.scrollY);
+        // By hand: from further down, in steps, until the title is just under the bar.
+        for (let y = 900; y > top - 72; y -= 40) {
+          await page.evaluate((y) => window.scrollTo(0, y), y);
+          await page.evaluate(() => new Promise(requestAnimationFrame));
+        }
+        await page.evaluate((y) => window.scrollTo(0, y), top - 72);
+        await settle(page);
+
+        await expect(page.locator(CURRENT)).toHaveText("Overview");
+      });
+    }
+
     // 390px has the mobile menu; 900px has the sidebar but not yet the
     // right-hand table of contents.
     for (const width of [390, 900]) {
