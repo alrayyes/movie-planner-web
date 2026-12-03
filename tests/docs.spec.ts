@@ -328,8 +328,6 @@ test.describe("docs", () => {
           return window.scrollY >= end - 1 && y > 100;
         }, id);
         if (stuckShort) continue;
-        // #1097: the wide list gets this one wrong with or without our patch.
-        if (wide && path === "/docs/import-export/" && name === "Overview") continue;
         reached++;
         const named = (await page.locator(current).textContent())?.trim();
         expect.soft(named, `after picking ${name}`).toBe(name);
@@ -338,11 +336,28 @@ test.describe("docs", () => {
     }
 
     for (const path of ["/docs/import-export/", "/docs/connecting/"]) {
-      for (const width of [390, 900, 1280]) {
+      for (const width of [390, 900, 1280, 1920]) {
         test(`names each section picked from it, ${path} at ${width}px`, async ({ page }) => {
           await expectPicksNamed(page, width, path);
         });
       }
+    }
+
+    for (const width of [1280, 1920]) {
+      test(`marks the first section again back at the top, at ${width}px`, async ({ page }) => {
+        const current = page.locator(`${RIGHT} a[aria-current="true"]`);
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/docs/import-export/");
+        await expect(current).toHaveText("Overview");
+        await page.evaluate(() => window.scrollTo(0, 900));
+        await expect(current).not.toHaveText("Overview");
+
+        await page.keyboard.press("Home");
+        await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+        await settle(page);
+
+        await expect(current).toHaveText("Overview");
+      });
     }
 
     for (const width of [390, 900]) {
