@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -54,5 +54,17 @@ describe("the secret scan's log options", () => {
     git("checkout", "--quiet", "--detach", base);
     expect(scanned()).toContain(branched);
     expect(scanned()).toContain(tagged);
+  });
+
+  // `git log -p` prints no patch for a merge commit unless asked to, so a line
+  // typed in while resolving one went unread (alrayyes/hush-hush#1185).
+  test("read the lines only a merge resolution adds", () => {
+    git("checkout", "--quiet", "--detach", base);
+    commit("ours");
+    git("merge", "--quiet", "--no-ff", "--no-commit", "other");
+    writeFileSync(join(dir, "resolution.txt"), "typed while merging\n");
+    git("add", "resolution.txt");
+    commit("merge");
+    expect(git("log", "--patch", ...logOpts)).toContain("+typed while merging");
   });
 });
