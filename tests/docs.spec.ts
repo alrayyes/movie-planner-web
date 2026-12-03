@@ -283,6 +283,55 @@ test.describe("docs", () => {
     }
     const BAR = "mobile-starlight-toc summary";
 
+    // #1090: Starlight's scroll-spy measures from the bottom of a header it
+    // takes to be pinned, so a short section fell above what it watched.
+    // The fix is a patch to Starlight in `patches/`, keyed to its version: on a
+    // bump that fails these tests, run `bun patch` on the new one.
+    for (const width of [390, 900]) {
+      for (const path of ["/docs/import-export/", "/docs/connecting/"]) {
+        test(`names each section picked from it, ${path} at ${width}px`, async ({ page }) => {
+          await page.setViewportSize({ width, height: 800 });
+          await page.goto(path);
+          const links = page.locator("mobile-starlight-toc .dropdown a");
+          const current = page.locator("mobile-starlight-toc .display-current");
+          let reached = 0;
+          for (let i = 0; i < (await links.count()); i++) {
+            const name = (await links.nth(i).textContent())?.trim() ?? "";
+            const id = decodeURIComponent((await links.nth(i).getAttribute("href")) ?? "").slice(1);
+            await page.locator("mobile-starlight-toc summary").click();
+            await links.nth(i).click();
+            // The last sections of a page can't scroll far enough to become current.
+            const y = await page.evaluate(
+              (id) => document.getElementById(id)?.getBoundingClientRect().y ?? 0,
+              id,
+            );
+            if (i > 0 && y > 100) continue;
+            reached++;
+            await expect.soft(current, `after picking ${name}`).toHaveText(name, { timeout: 2000 });
+          }
+          expect(reached).toBeGreaterThan(1);
+        });
+      }
+
+      test(`names the section whose heading is scrolled up to the bar, at ${width}px`, async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width, height: 800 });
+        await page.goto("/docs/import-export/");
+        const heading = page.locator(".sl-markdown-content h2").first();
+        const name = (await heading.textContent())?.trim() ?? "";
+        const top = await heading.evaluate((el) => el.getBoundingClientRect().y + window.scrollY);
+        // By hand: in steps, ending with the heading just under the bar.
+        for (let y = 0; y < top - 72; y += 40) {
+          await page.evaluate((y) => window.scrollTo(0, y), y);
+          await page.evaluate(() => new Promise(requestAnimationFrame));
+        }
+        await page.evaluate((y) => window.scrollTo(0, y), top - 72);
+
+        await expect(page.locator("mobile-starlight-toc .display-current")).toHaveText(name);
+      });
+    }
+
     // 390px has the mobile menu; 900px has the sidebar but not yet the
     // right-hand table of contents.
     for (const width of [390, 900]) {

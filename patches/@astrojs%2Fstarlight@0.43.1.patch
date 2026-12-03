@@ -1,0 +1,16 @@
+diff --git a/dist/components-internals/TableOfContents/starlight-toc.js b/dist/components-internals/TableOfContents/starlight-toc.js
+index 21677f143a21645ae91c2b9f49c04b9ca27ad218..b19ec403c4379e0d8dd48309482697db65a497ee 100644
+--- a/dist/components-internals/TableOfContents/starlight-toc.js
++++ b/dist/components-internals/TableOfContents/starlight-toc.js
+@@ -76,7 +76,10 @@ var StarlightTOC = class extends HTMLElement {
+ 	};
+ 	getRootMargin() {
+ 		/** Start intersections at nav height + 2rem padding. */
+-		const top = (document.querySelector("header")?.getBoundingClientRect().height || 0) + (this.querySelector("summary")?.getBoundingClientRect().height || 0) + 32;
++		// movie-planner-web#1090: a page whose header isn't pinned says so in CSS.
++		const pinned = getComputedStyle(this).getPropertyValue("--sl-toc-header-height");
++		const header = pinned ? parseFloat(pinned) : document.querySelector("header")?.getBoundingClientRect().height || 0;
++		const top = header + (this.querySelector("summary")?.getBoundingClientRect().height || 0) + 32;
+ 		return `-${top}px 0% ${top + 53 - document.documentElement.clientHeight}px`;
+ 	}
+ };

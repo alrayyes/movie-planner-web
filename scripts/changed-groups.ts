@@ -26,6 +26,7 @@ export const GROUPS = {
     "test/**",
     "public/**",
     "docs/**",
+    "patches/**",
     "*.md",
     ".github/**",
     "package.json",

@@ -39,6 +39,7 @@ const cases: [path: string, groups: Group[]][] = [
   [".markdownlint-cli2.yaml", ["security", "prose"]],
   ["openspec/changes/x/proposal.md", ["prose"]],
   ["styles/config/vocabularies/House/accept.txt", ["prose"]],
+  ["patches/some-package@1.0.0.patch", ["test"]],
   ["LICENSE", []],
 ];
 

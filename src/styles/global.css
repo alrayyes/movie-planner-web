@@ -217,6 +217,12 @@ body {
     position: static;
   }
 
+  /* #1090: nothing is pinned above the bar, so the section it names is measured
+     from the bar alone. Read by patches/@astrojs%2Fstarlight, in pixels. */
+  [data-has-sidebar] mobile-starlight-toc {
+    --sl-toc-header-height: 0px;
+  }
+
   /* Room for the bar above whatever is jumped or tabbed to. On the content, not
      as `scroll-padding-top` on the page: that also covers the bar itself, and
      focusing something inside it then scrolls the page to get it out. */
