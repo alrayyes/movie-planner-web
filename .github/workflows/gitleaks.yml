@@ -39,13 +39,16 @@ jobs:
       # ref with no local branch (alrayyes/hush-hush#1182). remerge shows what a
       # merge resolution itself added, which a plain `git log -p` leaves out
       # (alrayyes/hush-hush#1185). It writes temporary git objects, so the
-      # checkout has to stay mounted writable.
+      # checkout has to stay mounted writable. An octopus merge gets no remerge
+      # diff, so a line only its resolution adds isn't read.
+      # gitleaks exits 0 when git fails under it, so the wrapper fails the step
+      # on the error it logs (alrayyes/hush-hush#1186).
       # The image's entrypoint is gitleaks. safe.directory is set through the
       # environment because the checkout is owned by the runner user, not the
       # container's.
       - name: Scan history
         run: |
-          docker run --rm \
+          ./scripts/fail-on-git-error.sh docker run --rm \
             --volume "$GITHUB_WORKSPACE:/repo" --workdir /repo \
             --env GIT_CONFIG_COUNT=1 \
             --env GIT_CONFIG_KEY_0=safe.directory \
