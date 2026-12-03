@@ -524,6 +524,43 @@ test.describe("docs", () => {
       });
     }
 
+    // #1092: the menu paints over this app's header, which Starlight leaves
+    // focusable because its own header stays on screen above the menu.
+    const focusedInHeader = (page: Page) =>
+      page.evaluate(() => !!document.activeElement?.closest(".page > .header"));
+
+    test("keeps keyboard focus out of the header it covers", async ({ page }) => {
+      const { button } = await openMenu(page);
+      await button.focus();
+
+      for (let i = 0; i < 12; i++) {
+        await page.keyboard.press("Shift+Tab");
+        expect(await focusedInHeader(page), `after ${i + 1} Shift+Tab`).toBe(false);
+      }
+    });
+
+    test("gives the header back once closed", async ({ page }) => {
+      const { button, pane } = await openMenu(page);
+      await button.click();
+      await expect(pane).toBeHidden();
+
+      await button.focus();
+      await page.keyboard.press("Shift+Tab");
+
+      expect(await focusedInHeader(page)).toBe(true);
+    });
+
+    test("gives the header back when the window widens with the menu open", async ({ page }) => {
+      const { pane } = await openMenu(page);
+
+      await page.setViewportSize({ width: 900, height: 800 });
+
+      // Here the sidebar is a column, and the header comes just before it.
+      await pane.getByRole("link").first().focus();
+      await page.keyboard.press("Shift+Tab");
+      await expect.poll(() => focusedInHeader(page)).toBe(true);
+    });
+
     test("still follows a picked link", async ({ page }) => {
       const { pane } = await openMenu(page);
 
