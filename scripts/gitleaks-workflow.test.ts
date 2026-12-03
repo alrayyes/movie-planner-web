@@ -34,8 +34,10 @@ function commit(message: string): string {
 
 describe("the secret scan's log options", () => {
   git("init", "--quiet", "--initial-branch=main");
-  const tagged = commit("tagged");
+  const base = commit("base");
+  const tagged = commit("on a tag only");
   git("tag", "v1.0.0");
+  git("reset", "--quiet", "--hard", base);
   const branched = commit("on a branch");
   git("branch", "other");
   git("checkout", "--quiet", "--detach");
@@ -49,7 +51,7 @@ describe("the secret scan's log options", () => {
   });
 
   test("still reach what branches and tags hold", () => {
-    git("checkout", "--quiet", "--detach", tagged);
+    git("checkout", "--quiet", "--detach", base);
     expect(scanned()).toContain(branched);
     expect(scanned()).toContain(tagged);
   });
