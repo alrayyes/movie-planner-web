@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.35.24](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.23...movie-planner-web-v1.35.24) (2026-12-03)
+
+
+### Bug Fixes
+
+* **docs:** keep focus out of the header under the mobile menu ([8138600](https://github.com/alrayyes/movie-planner-web/commit/813860093edbd373e5ddfe7aada1dc3e653ce1ff))
+* **docs:** keep focus out of the header under the mobile menu ([353e9dc](https://github.com/alrayyes/movie-planner-web/commit/353e9dc8cc4ac5f8e43ce6e313f3c94c7f6754aa)), closes [#1092](https://github.com/alrayyes/movie-planner-web/issues/1092)
+* **docs:** name the picked section in "On this page" ([#1096](https://github.com/alrayyes/movie-planner-web/issues/1096)) ([e1f9d9e](https://github.com/alrayyes/movie-planner-web/commit/e1f9d9ebf37c98a6c3bea5afb293240adfdd0f15)), closes [#1090](https://github.com/alrayyes/movie-planner-web/issues/1090)
+
 ## [1.35.23](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.22...movie-planner-web-v1.35.23) (2026-12-02)
 
 
