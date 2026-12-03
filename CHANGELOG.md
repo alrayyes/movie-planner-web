@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.35.25](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.24...movie-planner-web-v1.35.25) (2026-12-03)
+
+
+### Bug Fixes
+
+* **docs:** mark the picked section in the wide "On this page" list ([b9b29dc](https://github.com/alrayyes/movie-planner-web/commit/b9b29dc06662a4ed7456327f769b2774d513b0c7))
+* **docs:** mark the picked section in the wide "On this page" list ([e9989ae](https://github.com/alrayyes/movie-planner-web/commit/e9989aee814eca58305d74b9610a42420b319f2e)), closes [#1097](https://github.com/alrayyes/movie-planner-web/issues/1097)
+
 ## [1.35.24](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.23...movie-planner-web-v1.35.24) (2026-12-03)
 
 
