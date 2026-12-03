@@ -162,6 +162,13 @@ body {
     height: var(--sl-nav-height);
     background-color: var(--sl-color-black);
   }
+
+  /* #1092: the menu and that strip paint over this app's header, which Starlight
+     leaves focusable because its own stays on screen. Hidden, it keeps its room
+     and drops out of the tab order. */
+  [data-has-sidebar] .page:has(.sidebar :popover-open) > .header {
+    visibility: hidden;
+  }
 }
 
 /* #1085: Starlight fixes both side columns to the top of the viewport, which
