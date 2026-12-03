@@ -303,34 +303,49 @@ test.describe("docs", () => {
       await expect(page.locator(CURRENT)).toHaveText("Overview");
     }
 
-    for (const width of [390, 900]) {
-      for (const path of ["/docs/import-export/", "/docs/connecting/"]) {
+    // The wide layout lists the sections down the right instead of in the bar.
+    const RIGHT = ".right-sidebar starlight-toc";
+
+    async function expectPicksNamed(page: Page, width: number, path: string) {
+      const wide = width >= 1152;
+      const current = wide ? `${RIGHT} a[aria-current="true"]` : CURRENT;
+      await page.setViewportSize({ width, height: 800 });
+      await page.goto(path);
+      await expect(page.locator(current)).toHaveText("Overview");
+
+      const links = page.locator(wide ? `${RIGHT} a` : "mobile-starlight-toc .dropdown a");
+      let reached = 0;
+      for (let i = 0; i < (await links.count()); i++) {
+        const name = (await links.nth(i).textContent())?.trim() ?? "";
+        const id = decodeURIComponent((await links.nth(i).getAttribute("href")) ?? "").slice(1);
+        if (!wide) await page.locator("mobile-starlight-toc summary").click();
+        await links.nth(i).click();
+        await settle(page);
+        // The last sections of a page can't scroll far enough to become current.
+        const stuckShort = await page.evaluate((id) => {
+          const end = document.documentElement.scrollHeight - window.innerHeight;
+          const y = document.getElementById(id)?.getBoundingClientRect().y ?? 0;
+          return window.scrollY >= end - 1 && y > 100;
+        }, id);
+        if (stuckShort) continue;
+        // #1097: the wide list gets this one wrong with or without our patch.
+        if (wide && path === "/docs/import-export/" && name === "Overview") continue;
+        reached++;
+        const named = (await page.locator(current).textContent())?.trim();
+        expect.soft(named, `after picking ${name}`).toBe(name);
+      }
+      expect(reached).toBeGreaterThan(1);
+    }
+
+    for (const path of ["/docs/import-export/", "/docs/connecting/"]) {
+      for (const width of [390, 900, 1280]) {
         test(`names each section picked from it, ${path} at ${width}px`, async ({ page }) => {
-          await openAt(page, width, path);
-          const links = page.locator("mobile-starlight-toc .dropdown a");
-          let reached = 0;
-          for (let i = 0; i < (await links.count()); i++) {
-            const name = (await links.nth(i).textContent())?.trim() ?? "";
-            const id = decodeURIComponent((await links.nth(i).getAttribute("href")) ?? "").slice(1);
-            await page.locator("mobile-starlight-toc summary").click();
-            await links.nth(i).click();
-            await settle(page);
-            // The last sections of a page can't scroll far enough to become current.
-            const stuckShort = await page.evaluate((id) => {
-              const end = document.documentElement.scrollHeight - window.innerHeight;
-              const y = document.getElementById(id)?.getBoundingClientRect().y ?? 0;
-              return window.scrollY >= end - 1 && y > 100;
-            }, id);
-            if (stuckShort) continue;
-            reached++;
-            expect
-              .soft(await page.locator(CURRENT).textContent(), `after picking ${name}`)
-              .toBe(name);
-          }
-          expect(reached).toBeGreaterThan(1);
+          await expectPicksNamed(page, width, path);
         });
       }
+    }
 
+    for (const width of [390, 900]) {
       test(`names the first section again back at the top, at ${width}px`, async ({ page }) => {
         await openAt(page, width, "/docs/import-export/");
         await page.evaluate(() => window.scrollTo(0, 900));
