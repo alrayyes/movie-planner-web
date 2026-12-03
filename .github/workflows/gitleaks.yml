@@ -36,7 +36,10 @@ jobs:
       # permanent refs/pull/<n>/head per pull request, which a rewritten
       # history would still leave pointing at pre-rewrite commits. HEAD is what
       # reaches a pull request's own commits: its checkout is a detached merge
-      # ref with no local branch (alrayyes/hush-hush#1182).
+      # ref with no local branch (alrayyes/hush-hush#1182). remerge shows what a
+      # merge resolution itself added, which a plain `git log -p` leaves out
+      # (alrayyes/hush-hush#1185). It writes temporary git objects, so the
+      # checkout has to stay mounted writable.
       # The image's entrypoint is gitleaks. safe.directory is set through the
       # environment because the checkout is owned by the runner user, not the
       # container's.
@@ -47,4 +50,4 @@ jobs:
             --env GIT_CONFIG_COUNT=1 \
             --env GIT_CONFIG_KEY_0=safe.directory \
             --env GIT_CONFIG_VALUE_0=/repo \
-            gitleaks git --redact --no-banner --log-opts="HEAD --branches --tags" .
+            gitleaks git --redact --no-banner --log-opts="--diff-merges=remerge HEAD --branches --tags" .
