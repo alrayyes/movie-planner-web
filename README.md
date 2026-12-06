@@ -209,260 +209,431 @@ reading.
 
 ### Connect a calendar
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/connect-dark.png">
-  <img src="docs/screenshots/pages/connect-light.png" alt="Connect a calendar" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/connect-dark.png">
+  <img
+    src="docs/screenshots/pages/connect-light.png"
+    alt="Connect a calendar"
+    width="640">
 </picture>
 
 ### Overview
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/overview-dark.png">
-  <img src="docs/screenshots/pages/overview-light.png" alt="Overview" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/overview-dark.png">
+  <img
+    src="docs/screenshots/pages/overview-light.png"
+    alt="Overview"
+    width="640">
 </picture>
 
 ### Log a viewing wizard
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/wizard-dark.png">
-  <img src="docs/screenshots/pages/wizard-light.png" alt="Log a viewing wizard" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/wizard-dark.png">
+  <img
+    src="docs/screenshots/pages/wizard-light.png"
+    alt="Log a viewing wizard"
+    width="640">
 </picture>
 
 ### Log a viewing
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/log-dark.png">
-  <img src="docs/screenshots/pages/log-light.png" alt="Log a viewing" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/log-dark.png">
+  <img
+    src="docs/screenshots/pages/log-light.png"
+    alt="Log a viewing"
+    width="640">
 </picture>
 
 ### Movie details
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/movie-dark.png">
-  <img src="docs/screenshots/pages/movie-light.png" alt="Movie details" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/movie-dark.png">
+  <img
+    src="docs/screenshots/pages/movie-light.png"
+    alt="Movie details"
+    width="640">
 </picture>
 
 ### Calendar
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/calendar-dark.png">
-  <img src="docs/screenshots/pages/calendar-light.png" alt="Calendar" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/calendar-dark.png">
+  <img
+    src="docs/screenshots/pages/calendar-light.png"
+    alt="Calendar"
+    width="640">
 </picture>
 
 ### Activity
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/activity-dark.png">
-  <img src="docs/screenshots/pages/activity-light.png" alt="Activity" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/activity-dark.png">
+  <img
+    src="docs/screenshots/pages/activity-light.png"
+    alt="Activity"
+    width="640">
 </picture>
 
 ### Venues
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/venues-dark.png">
-  <img src="docs/screenshots/pages/venues-light.png" alt="Venues" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/venues-dark.png">
+  <img
+    src="docs/screenshots/pages/venues-light.png"
+    alt="Venues"
+    width="640">
 </picture>
 
 ### Venue
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/venue-dark.png">
-  <img src="docs/screenshots/pages/venue-light.png" alt="Venue" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/venue-dark.png">
+  <img
+    src="docs/screenshots/pages/venue-light.png"
+    alt="Venue"
+    width="640">
 </picture>
 
 ### Mediums
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/mediums-dark.png">
-  <img src="docs/screenshots/pages/mediums-light.png" alt="Mediums" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/mediums-dark.png">
+  <img
+    src="docs/screenshots/pages/mediums-light.png"
+    alt="Mediums"
+    width="640">
 </picture>
 
 ### Medium
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/medium-dark.png">
-  <img src="docs/screenshots/pages/medium-light.png" alt="Medium" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/medium-dark.png">
+  <img
+    src="docs/screenshots/pages/medium-light.png"
+    alt="Medium"
+    width="640">
 </picture>
 
 ### Directors
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/directors-dark.png">
-  <img src="docs/screenshots/pages/directors-light.png" alt="Directors" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/directors-dark.png">
+  <img
+    src="docs/screenshots/pages/directors-light.png"
+    alt="Directors"
+    width="640">
 </picture>
 
 ### Director
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/director-dark.png">
-  <img src="docs/screenshots/pages/director-light.png" alt="Director" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/director-dark.png">
+  <img
+    src="docs/screenshots/pages/director-light.png"
+    alt="Director"
+    width="640">
 </picture>
 
 ### Actors
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/actors-dark.png">
-  <img src="docs/screenshots/pages/actors-light.png" alt="Actors" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/actors-dark.png">
+  <img
+    src="docs/screenshots/pages/actors-light.png"
+    alt="Actors"
+    width="640">
 </picture>
 
 ### Actor
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/actor-dark.png">
-  <img src="docs/screenshots/pages/actor-light.png" alt="Actor" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/actor-dark.png">
+  <img
+    src="docs/screenshots/pages/actor-light.png"
+    alt="Actor"
+    width="640">
 </picture>
 
 ### Genres
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/genres-dark.png">
-  <img src="docs/screenshots/pages/genres-light.png" alt="Genres" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/genres-dark.png">
+  <img
+    src="docs/screenshots/pages/genres-light.png"
+    alt="Genres"
+    width="640">
 </picture>
 
 ### Genre
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/genre-dark.png">
-  <img src="docs/screenshots/pages/genre-light.png" alt="Genre" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/genre-dark.png">
+  <img
+    src="docs/screenshots/pages/genre-light.png"
+    alt="Genre"
+    width="640">
 </picture>
 
 ### Movie countries
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/movie-countries-dark.png"
-  >
-  <img src="docs/screenshots/pages/movie-countries-light.png" alt="Movie countries" width="640">
+    srcset="docs/screenshots/pages/movie-countries-dark.png">
+  <img
+    src="docs/screenshots/pages/movie-countries-light.png"
+    alt="Movie countries"
+    width="640">
 </picture>
 
 ### Movie country
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/movie-country-dark.png"
-  >
-  <img src="docs/screenshots/pages/movie-country-light.png" alt="Movie country" width="640">
+    srcset="docs/screenshots/pages/movie-country-dark.png">
+  <img
+    src="docs/screenshots/pages/movie-country-light.png"
+    alt="Movie country"
+    width="640">
 </picture>
 
 ### Movie languages
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/movie-languages-dark.png"
-  >
-  <img src="docs/screenshots/pages/movie-languages-light.png" alt="Movie languages" width="640">
+    srcset="docs/screenshots/pages/movie-languages-dark.png">
+  <img
+    src="docs/screenshots/pages/movie-languages-light.png"
+    alt="Movie languages"
+    width="640">
 </picture>
 
 ### Movie language
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/movie-language-dark.png"
-  >
-  <img src="docs/screenshots/pages/movie-language-light.png" alt="Movie language" width="640">
+    srcset="docs/screenshots/pages/movie-language-dark.png">
+  <img
+    src="docs/screenshots/pages/movie-language-light.png"
+    alt="Movie language"
+    width="640">
 </picture>
 
 ### Ratings
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/rated-dark.png">
-  <img src="docs/screenshots/pages/rated-light.png" alt="Ratings" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/rated-dark.png">
+  <img
+    src="docs/screenshots/pages/rated-light.png"
+    alt="Ratings"
+    width="640">
 </picture>
 
 ### Rating
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/rating-dark.png">
-  <img src="docs/screenshots/pages/rating-light.png" alt="Rating" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/rating-dark.png">
+  <img
+    src="docs/screenshots/pages/rating-light.png"
+    alt="Rating"
+    width="640">
 </picture>
 
 ### Keywords
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/keywords-dark.png">
-  <img src="docs/screenshots/pages/keywords-light.png" alt="Keywords" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/keywords-dark.png">
+  <img
+    src="docs/screenshots/pages/keywords-light.png"
+    alt="Keywords"
+    width="640">
 </picture>
 
 ### Keyword
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/keyword-dark.png">
-  <img src="docs/screenshots/pages/keyword-light.png" alt="Keyword" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/keyword-dark.png">
+  <img
+    src="docs/screenshots/pages/keyword-light.png"
+    alt="Keyword"
+    width="640">
 </picture>
 
 ### Released years
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/released-years-dark.png"
-  >
-  <img src="docs/screenshots/pages/released-years-light.png" alt="Released years" width="640">
+    srcset="docs/screenshots/pages/released-years-dark.png">
+  <img
+    src="docs/screenshots/pages/released-years-light.png"
+    alt="Released years"
+    width="640">
 </picture>
 
 ### Released year
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/released-year-dark.png"
-  >
-  <img src="docs/screenshots/pages/released-year-light.png" alt="Released year" width="640">
+    srcset="docs/screenshots/pages/released-year-dark.png">
+  <img
+    src="docs/screenshots/pages/released-year-light.png"
+    alt="Released year"
+    width="640">
 </picture>
 
 ### Released months
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/released-months-dark.png"
-  >
-  <img src="docs/screenshots/pages/released-months-light.png" alt="Released months" width="640">
+    srcset="docs/screenshots/pages/released-months-dark.png">
+  <img
+    src="docs/screenshots/pages/released-months-light.png"
+    alt="Released months"
+    width="640">
 </picture>
 
 ### Released month
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/released-month-dark.png"
-  >
-  <img src="docs/screenshots/pages/released-month-light.png" alt="Released month" width="640">
+    srcset="docs/screenshots/pages/released-month-dark.png">
+  <img
+    src="docs/screenshots/pages/released-month-light.png"
+    alt="Released month"
+    width="640">
 </picture>
 
 ### Missing data
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
-    srcset="docs/screenshots/pages/missing-data-dark.png"
-  >
-  <img src="docs/screenshots/pages/missing-data-light.png" alt="Missing data" width="640">
+    srcset="docs/screenshots/pages/missing-data-dark.png">
+  <img
+    src="docs/screenshots/pages/missing-data-light.png"
+    alt="Missing data"
+    width="640">
 </picture>
 
 ### Import
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/import-dark.png">
-  <img src="docs/screenshots/pages/import-light.png" alt="Import" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/import-dark.png">
+  <img
+    src="docs/screenshots/pages/import-light.png"
+    alt="Import"
+    width="640">
 </picture>
 
 ### Shared viewings
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/shared-dark.png">
-  <img src="docs/screenshots/pages/shared-light.png" alt="Shared viewings" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/shared-dark.png">
+  <img
+    src="docs/screenshots/pages/shared-light.png"
+    alt="Shared viewings"
+    width="640">
 </picture>
 
 ### Settings
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/pages/settings-dark.png">
-  <img src="docs/screenshots/pages/settings-light.png" alt="Settings" width="640">
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/settings-dark.png">
+  <img
+    src="docs/screenshots/pages/settings-light.png"
+    alt="Settings"
+    width="640">
 </picture>
 
 <!-- screenshots:end -->
