@@ -7,7 +7,7 @@
   },
   "files": {
     "ignoreUnknown": false,
-    "includes": ["**", "!public", "!**/*.md", "!**/*.yaml", "!**/*.yml"]
+    "includes": ["**", "!public", "!CHANGELOG.md", "!.bun-cache", "!.claude"]
   },
   "formatter": {
     "enabled": true,
@@ -48,6 +48,19 @@
       "source": {
         "organizeImports": "on"
       }
+    }
+  },
+  "markdown": {
+    "parser": {
+      "frontmatter": true
+    },
+    "formatter": {
+      "enabled": true
+    }
+  },
+  "yaml": {
+    "formatter": {
+      "enabled": true
     }
   }
 }

@@ -102,7 +102,7 @@ Tomatoes/Letterboxd links work.
 ## Risks / Trade-offs
 
 - **[Coordinates might never materialize, or land in a different shape
-  than assumed]** → This proposal, and its specs, are written now
+than assumed]** → This proposal, and its specs, are written now
   because the design conversation already happened and shouldn't be
   lost — but `tasks.md` should not be started until the CLI's own
   ticket/proposal actually exists and confirms the `GEO`-on-`VEVENT`
@@ -110,14 +110,14 @@ Tomatoes/Letterboxd links work.
   instead), the `movie-log`/`movie-editing` deltas and the reuse-lookup
   decision above need revisiting before implementation, not after.
 - **[Nominatim's rate limit and usage policy, enforced per-visitor's-own-IP
-  from a fully static app]** → A visitor who's genuinely fast at editing
+from a fully static app]** → A visitor who's genuinely fast at editing
   many new venues in a row could exceed 1 req/sec on their own. Debounce
   the input field generously (a few hundred ms of no typing) rather than
   firing on every keystroke, and treat a Nominatim error the same
   no-fuss way OMDb lookup failures are already handled elsewhere (fail
   soft, let the visitor continue without coordinates).
 - **[A bundled low-detail world outline can't show street-level
-  position]** → Deliberate trade-off for zero-network privacy (see
+position]** → Deliberate trade-off for zero-network privacy (see
   proposal.md). The "Open in Maps" link exists specifically to cover
   the case where a visitor wants real precision.
 

@@ -24,15 +24,7 @@ services:
     security_opt:
       - no-new-privileges:true
     healthcheck:
-      test:
-        [
-          "CMD",
-          "curl",
-          "-sf",
-          "-o",
-          "/dev/null",
-          "http://localhost/admin/install/",
-        ]
+      test: ["CMD", "curl", "-sf", "-o", "/dev/null", "http://localhost/admin/install/"]
       # Baikal's nginx and php-fpm take a few seconds to come up. Failures
       # inside this window don't count toward `retries`.
       start_period: 10s

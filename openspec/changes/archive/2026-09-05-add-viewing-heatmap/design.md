@@ -64,7 +64,7 @@ computed shade).
 ## Risks / Trade-offs
 
 - **[A visitor with many years of history makes for a very tall/wide
-  grid]** → Scope this as "worth a scroll container" rather than trying
+grid]** → Scope this as "worth a scroll container" rather than trying
   to fit an arbitrary number of years on screen at once — same pattern
   this app already uses for wide tables (`overflow-x auto` elsewhere).
   Not a blocker, just worth sizing for during implementation.
