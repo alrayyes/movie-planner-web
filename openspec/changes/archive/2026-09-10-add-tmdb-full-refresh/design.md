@@ -68,13 +68,13 @@ the same per-viewing loop, not parallelized.
 ## Risks / Trade-offs
 
 - [Two extra HTTP round trips per viewing when both keys are set
-  (`find` + `movie`), on top of OMDb's existing call] → bulk refresh
+(`find` + `movie`), on top of OMDb's existing call] → bulk refresh
   already runs sequentially and reports progress; this adds to that
   same, already-visible "Refreshing N of M…" status rather than
   introducing a new kind of wait.
 - [A viewing with metadata already correct but no `budget`/`popularity`
-  et al. (matched before this change shipped) won't get backfilled by
-  the "already up to date" skip logic in bulk refresh] → the existing
+et al. (matched before this change shipped) won't get backfilled by
+the "already up to date" skip logic in bulk refresh] → the existing
   `hasOmdbMetadata` skip check is unaffected by this change; a visitor
   wanting the new TMDb fields on an already-matched viewing uses the
   single-row refresh, which — per the existing "Refresh OMDb metadata"

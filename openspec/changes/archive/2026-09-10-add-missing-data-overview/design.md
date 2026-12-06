@@ -95,12 +95,12 @@ view a visitor tunes once and expects to keep — matching
 ## Risks / Trade-offs
 
 - [Extracting shared logic touches `CalendarOverview.svelte`, an
-  already-large, heavily-specified file] → Existing
+already-large, heavily-specified file] → Existing
   `calendar-overview`/`movie-editing` spec scenarios and their tests
   stay the acceptance bar; the extraction changes where the code lives,
   not its behaviour, and the existing test suite is what proves that.
 - [A visitor with a very large log pays a whole-history CalDAV fetch on
-  every visit to this page] → Same cost `AttributeOverview.svelte`
+every visit to this page] → Same cost `AttributeOverview.svelte`
   already pays for every attribute listing page; not a new pattern.
 
 ## Migration Plan

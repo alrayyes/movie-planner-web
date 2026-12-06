@@ -10,7 +10,7 @@
     "deploy": "wrangler deploy",
     "dev": "astro dev",
     "format": "biome check --write .",
-    "format:check": "prettier --check \"**/*.{md,yml,yaml,astro}\"",
+    "format:check": "biome format . && prettier --check \"**/*.astro\"",
     "lighthouse": "bun scripts/lighthouse.ts",
     "lint": "biome check .",
     "lint:claude": "./scripts/lint-claude.sh",
