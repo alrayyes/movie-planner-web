@@ -13,6 +13,7 @@ export function galleryMarkdown(pages: { slug: string; name: string }[]): string
     .map(
       ({ slug, name }) => `### ${name}
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"

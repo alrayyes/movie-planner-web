@@ -46,3 +46,8 @@ test("is idempotent", () => {
 test("fails loudly when the markers are missing", () => {
   expect(() => applyGallery("no markers", "x")).toThrow("screenshots:start");
 });
+
+test("each picture keeps Biome off its inline HTML", () => {
+  const markdown = galleryMarkdown([{ slug: "a", name: "A" }]);
+  expect(markdown).toContain("<!-- biome-ignore format: inline HTML -->\n<picture>");
+});
