@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.26](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.25...movie-planner-web-v1.35.26) (2026-12-07)
+
+
+### Bug Fixes
+
+* **deps:** bump @astrojs/starlight to 0.43.2 and move its patch ([#1109](https://github.com/alrayyes/movie-planner-web/issues/1109)) ([aa43b1d](https://github.com/alrayyes/movie-planner-web/commit/aa43b1dbb6f0ff57be6ee0a904f70fa0809f054a)), closes [#1108](https://github.com/alrayyes/movie-planner-web/issues/1108)
+
 ## [1.35.25](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.24...movie-planner-web-v1.35.25) (2026-12-03)
 
 
