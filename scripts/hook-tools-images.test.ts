@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(new URL(`../${path}`, import.meta.ur
 
 const PINS = {
   ".github/ltex/Dockerfile":
-    /^FROM ghcr\.io\/alrayyes\/ltex-cli-plus:\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/m,
+    /^FROM ghcr\.io\/alrayyes\/ltex-cli-plus:\d+\.\d+\.\d+(-fix\d+)?@sha256:[0-9a-f]{64}$/m,
   ".github/gitleaks/Dockerfile":
     /^FROM ghcr\.io\/gitleaks\/gitleaks:v\d+\.\d+\.\d+@sha256:[0-9a-f]{64}$/m,
   ".github/shellcheck/Dockerfile":
