@@ -209,6 +209,7 @@ reading.
 
 ### Connect a calendar
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -221,6 +222,7 @@ reading.
 
 ### Overview
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -233,6 +235,7 @@ reading.
 
 ### Log a viewing wizard
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -245,6 +248,7 @@ reading.
 
 ### Log a viewing
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -257,6 +261,7 @@ reading.
 
 ### Movie details
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -269,6 +274,7 @@ reading.
 
 ### Calendar
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -281,6 +287,7 @@ reading.
 
 ### Activity
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -293,6 +300,7 @@ reading.
 
 ### Venues
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -305,6 +313,7 @@ reading.
 
 ### Venue
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -317,6 +326,7 @@ reading.
 
 ### Mediums
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -329,6 +339,7 @@ reading.
 
 ### Medium
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -341,6 +352,7 @@ reading.
 
 ### Directors
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -353,6 +365,7 @@ reading.
 
 ### Director
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -365,6 +378,7 @@ reading.
 
 ### Actors
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -377,6 +391,7 @@ reading.
 
 ### Actor
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -389,6 +404,7 @@ reading.
 
 ### Genres
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -401,6 +417,7 @@ reading.
 
 ### Genre
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -413,6 +430,7 @@ reading.
 
 ### Movie countries
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -425,6 +443,7 @@ reading.
 
 ### Movie country
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -437,6 +456,7 @@ reading.
 
 ### Movie languages
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -449,6 +469,7 @@ reading.
 
 ### Movie language
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -461,6 +482,7 @@ reading.
 
 ### Ratings
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -473,6 +495,7 @@ reading.
 
 ### Rating
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -485,6 +508,7 @@ reading.
 
 ### Keywords
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -497,6 +521,7 @@ reading.
 
 ### Keyword
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -509,6 +534,7 @@ reading.
 
 ### Released years
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -521,6 +547,7 @@ reading.
 
 ### Released year
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -533,6 +560,7 @@ reading.
 
 ### Released months
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -545,6 +573,7 @@ reading.
 
 ### Released month
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -557,6 +586,7 @@ reading.
 
 ### Missing data
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -569,6 +599,7 @@ reading.
 
 ### Import
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -581,6 +612,7 @@ reading.
 
 ### Shared viewings
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
@@ -593,6 +625,7 @@ reading.
 
 ### Settings
 
+<!-- biome-ignore format: inline HTML -->
 <picture>
   <source
     media="(prefers-color-scheme: dark)"
