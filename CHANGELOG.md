@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.27](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.26...movie-planner-web-v1.35.27) (2026-12-14)
+
+
+### Bug Fixes
+
+* **deps:** bump the bun-dependencies group with 11 updates ([#1117](https://github.com/alrayyes/movie-planner-web/issues/1117)) ([552969a](https://github.com/alrayyes/movie-planner-web/commit/552969ac0f826e93e3ed11b2d9d5ed2e168f889c))
+
 ## [1.35.26](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.25...movie-planner-web-v1.35.26) (2026-12-07)
 
 
