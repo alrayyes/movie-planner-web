@@ -214,6 +214,7 @@ jobs:
           mkdir -p site/reports/tests site/reports/coverage
           cp coverage/junit-unit.xml site/reports/tests/unit.xml
           cp playwright-report/junit.xml site/reports/tests/e2e.xml
+          python3 scripts/tests-index.py site/reports/tests
           cp coverage/lcov.info site/reports/coverage/lcov.info
           pipx run lcov_cobertura==2.1.1 coverage/lcov.info --output site/reports/coverage/coverage.xml
           genhtml coverage/lcov.info --output-directory site/reports/coverage --quiet
