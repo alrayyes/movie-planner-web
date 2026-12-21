@@ -32,7 +32,7 @@ jobs:
     # scripts/playwright-image.test.ts fails when they differ, so bump both
     # together (#952).
     container:
-      image: ghcr.io/alrayyes/ci-playwright:1.65.2@sha256:e25dd7e2b78d22ca7fd2d7416185ac5456883fd7f847188fb3ee294559af7812
+      image: ghcr.io/alrayyes/ci-playwright:1.66.0@sha256:248eb3e45195fbe4cd799bfddf3f13b822b449d38c66186a7a3742fa8f9084ee
       # Chromium shares memory through IPC; Playwright's Docker guide asks for this.
       options: --ipc=host
     steps:

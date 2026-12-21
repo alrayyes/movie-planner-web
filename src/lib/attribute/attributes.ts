@@ -42,13 +42,7 @@ export type AttributeKind =
   | "releasedMonth";
 
 type SplitField =
-  | "director"
-  | "actors"
-  | "genre"
-  | "movieCountry"
-  | "movieLanguage"
-  | "rated"
-  | "keywords";
+  "director" | "actors" | "genre" | "movieCountry" | "movieLanguage" | "rated" | "keywords";
 
 export interface AttributeConfig {
   readonly kind: AttributeKind;

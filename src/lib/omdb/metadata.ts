@@ -45,12 +45,7 @@ export function isOmdbComplete(
 // and "matched but missing a poster" are two different signals the
 // overview's own checkboxes name separately.
 export type MissingOmdbField =
-  | "imdbMatch"
-  | "poster"
-  | "director"
-  | "actors"
-  | "genre"
-  | "synopsis";
+  "imdbMatch" | "poster" | "director" | "actors" | "genre" | "synopsis";
 
 type CheckedViewing = Pick<
   LoggedViewing,
