@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.35.28](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.27...movie-planner-web-v1.35.28) (2026-12-21)
+
+
+### Bug Fixes
+
+* **deps:** bump the bun group and move Starlight's patch ([#1125](https://github.com/alrayyes/movie-planner-web/issues/1125)) ([72e4538](https://github.com/alrayyes/movie-planner-web/commit/72e453813ecffdb41677f2ea6016595588c0a308)), closes [#1124](https://github.com/alrayyes/movie-planner-web/issues/1124)
+
 ## [1.35.27](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.26...movie-planner-web-v1.35.27) (2026-12-14)
 
 
