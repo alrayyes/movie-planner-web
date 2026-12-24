@@ -9,7 +9,7 @@
 // script or manifest.json is enough. modulepreload links flatten the real
 // module chain to one level and the audit still scores 0; bundling into one
 // file would fail it the same way. It reports no LCP saving either (#942).
-export const ASSERTIONS: Record<string, "warn" | "error"> = {
+const ASSERTIONS: Record<string, "warn" | "error"> = {
   "cache-insight": "error",
   "document-latency-insight": "error",
   "render-blocking-insight": "error",

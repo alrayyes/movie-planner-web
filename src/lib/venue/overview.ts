@@ -20,7 +20,7 @@ export interface VenuePin {
   href: string;
 }
 
-export interface CityGroup {
+interface CityGroup {
   city: string;
   venues: VenueInfo[];
   pins: VenuePin[];

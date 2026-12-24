@@ -25,12 +25,12 @@ export function bucketViewingsByLocalDay(viewings: LoggedViewing[]): Map<string,
   return counts;
 }
 
-export interface HeatmapDayCell {
+interface HeatmapDayCell {
   date: string;
   count: number;
 }
 
-export interface HeatmapWeek {
+interface HeatmapWeek {
   // Sunday (index 0) through Saturday (index 6) — GitHub's own
   // convention, adopted as-is since nothing in this app already had a
   // day-of-week row convention to match instead. `null` marks a
@@ -39,7 +39,7 @@ export interface HeatmapWeek {
   days: (HeatmapDayCell | null)[];
 }
 
-export interface HeatmapMonthLabel {
+interface HeatmapMonthLabel {
   weekIndex: number;
   monthKey: string;
   label: string;

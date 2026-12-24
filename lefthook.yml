@@ -74,6 +74,9 @@ commit-msg:
 pre-push:
   parallel: true
   jobs:
+    - name: knip
+      run: bun run knip
+
     - group:
         parallel: false
         jobs:

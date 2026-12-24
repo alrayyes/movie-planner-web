@@ -88,6 +88,12 @@ jobs:
       # issue linked there before bumping it.
       - name: astro check
         run: bun run check
+      - name: knip
+        run: bun run knip
+      # Report only: it lists code nothing but tests reach and never fails on a
+      # finding. A broken run still fails the job.
+      - name: knip --production (report only)
+        run: bun run knip:production
 
   # Blocks only the pull request that introduces an advisory (#931): it audits
   # the base and the head and fails on the IDs the head adds, so a newly

@@ -111,7 +111,7 @@ function parseGeo(text: string): { lat: number; lon: number } | undefined {
   return Number.isFinite(lat) && Number.isFinite(lon) ? { lat, lon } : undefined;
 }
 
-export interface FieldChange {
+interface FieldChange {
   field: keyof NewViewing;
   label: string;
   oldValue?: string;

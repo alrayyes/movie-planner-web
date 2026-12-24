@@ -38,7 +38,7 @@ const ENTRY_LINE = /^\* \*\*([a-z0-9-]+):\*\* (.+?) \(\[#(\d+)\]\((https:\/\/[^)
 const ENTRY_LINE_MERGE_COMMIT =
   /^\* \*\*([a-z0-9-]+):\*\* (.+?) \(\[[0-9a-f]{7,40}\]\(https:\/\/[^)]+\)\), closes \[#(\d+)\]\((https:\/\/[^)]+)\)/;
 
-export interface ChangelogEntry {
+interface ChangelogEntry {
   type: "feature" | "fix";
   scope: string;
   description: string;
