@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "suppressions": {
+    "package.json": {
+      "dependencies": {
+        "@astrojs/starlight": {},
+        "@astrojs/svelte": {},
+        "@codecov/astro-plugin": {},
+        "@tailwindcss/vite": {}
+      }
+    },
+    "src/lib/activity-log/snapshot-store.ts": {
+      "exports": {
+        "IndexedDbCaldavSnapshotStore": {}
+      }
+    },
+    "src/lib/attribute/attributes.ts": {
+      "exports": {
+        "ATTRIBUTE_KINDS": {}
+      }
+    },
+    "src/lib/cache/purge.ts": {
+      "exports": {
+        "defaultDeps": {}
+      },
+      "types": {
+        "CacheStorageLike": {}
+      }
+    },
+    "src/lib/caldav/bounded-fetch.ts": {
+      "exports": {
+        "REQUEST_TIMEOUT_MS": {}
+      }
+    },
+    "src/lib/caldav/ical.ts": {
+      "exports": {
+        "normalizeVenueEntry": {}
+      }
+    },
+    "src/lib/caldav/purge-calendar.ts": {
+      "exports": {
+        "listPurgeTargets": {}
+      },
+      "types": {
+        "PurgeTarget": {}
+      }
+    },
+    "src/lib/caldav/viewings-cache.ts": {
+      "exports": {
+        "IndexedDbViewingsCacheStore": {}
+      },
+      "types": {
+        "CachedViewings": {}
+      }
+    },
+    "src/lib/caldav/viewings-source.ts": {
+      "exports": {
+        "createViewingsSource": {}
+      },
+      "types": {
+        "ListAllOptions": {},
+        "ViewingsSourceDeps": {}
+      }
+    },
+    "src/lib/changelog/loader.ts": {
+      "files": {
+        "src/lib/changelog/loader.ts": {}
+      }
+    },
+    "src/lib/changelog/parse.ts": {
+      "exports": {
+        "parseChangelog": {}
+      }
+    },
+    "src/lib/movie-log/duplicates.ts": {
+      "exports": {
+        "normalizeTitle": {}
+      }
+    },
+    "src/lib/movie-log/import-file.ts": {
+      "exports": {
+        "MAX_IMPORT_BYTES": {}
+      }
+    },
+    "src/lib/movie-log/youtube.ts": {
+      "exports": {
+        "youtubeVideoId": {}
+      }
+    },
+    "src/lib/omdb/client.ts": {
+      "exports": {
+        "extractImdbId": {}
+      }
+    },
+    "src/lib/omdb/links.ts": {
+      "exports": {
+        "letterboxdSearchUrl": {}
+      }
+    },
+    "src/lib/omdb/metadata.ts": {
+      "exports": {
+        "hasOmdbMetadata": {}
+      }
+    },
+    "src/lib/omdb/picker.ts": {
+      "exports": {
+        "sortCandidates": {}
+      },
+      "types": {
+        "PickerSort": {}
+      }
+    },
+    "src/lib/omdb/refresh-actions.ts": {
+      "exports": {
+        "skippedNote": {}
+      }
+    },
+    "src/lib/omdb/refresh-attempts.ts": {
+      "exports": {
+        "RETRY_AFTER_MS": {}
+      }
+    },
+    "src/lib/theme/store.ts": {
+      "exports": {
+        "applyTheme": {},
+        "getStoredTheme": {},
+        "systemPrefersDark": {}
+      }
+    },
+    "src/lib/tmdb/client.ts": {
+      "exports": {
+        "lookupTmdbByImdbId": {}
+      }
+    },
+    "src/lib/ui/datetime.ts": {
+      "exports": {
+        "MIN_BLOCKED_TIME_BAR_WIDTH_PERCENT": {}
+      }
+    },
+    "src/lib/ui/heatmap.ts": {
+      "exports": {
+        "bucketViewingsByLocalDay": {}
+      }
+    }
+  }
+}

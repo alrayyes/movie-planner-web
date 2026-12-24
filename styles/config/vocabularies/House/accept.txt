@@ -85,3 +85,4 @@ Stryker
 Cobertura
 JUnit
 Vite
+Knip

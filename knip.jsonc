@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/knip/schema.json",
+  "entry": [
+    // Registered by path, and loaded by Astro.
+    "public/sw.js!",
+    "src/content.config.ts!",
+    // Run by CI, package.json and shell scripts.
+    "scripts/{changed-groups,classify-dependency-bump,lighthouse-assertions,lighthouse-pages,lighthouse,page-gallery,pin-playwright-image,playwright-image,readme-gallery,stryker-changed-lines}.ts!"
+  ],
+  "project": [
+    "**/*.{astro,svelte,js,jsx,mjs,cjs,ts,tsx,mts,cts,css,mdx}!",
+    "!tests/**!",
+    "!test/**!"
+  ],
+  // scripts/lint-claude.sh runs cclint. Stryker's testRunner "bun" reads as its
+  // own runner; @hughescr's is installed.
+  "ignoreDependencies": ["@felixgeelhaar/cclint", "@stryker-mutator/bun-runner"]
+}
