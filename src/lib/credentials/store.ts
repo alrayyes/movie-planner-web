@@ -1,7 +1,7 @@
 import { IndexedDbCredentialsStore } from "./indexeddb-store";
 import type { CredentialsStore } from "./types";
 
-export type { Credentials, CredentialsStore } from "./types";
+export type { CredentialsStore } from "./types";
 
 let instance: CredentialsStore | undefined;
 

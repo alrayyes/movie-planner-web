@@ -82,7 +82,7 @@ export const TH = "px-2 py-2 text-left font-semibold text-slate-700 sm:px-3 dark
 export const TD = "px-2 py-2 align-top text-slate-700 sm:px-3 dark:text-slate-300";
 export const TR_BODY = "even:bg-slate-50 dark:even:bg-slate-800/60";
 
-export const DL = "grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm";
+const DL = "grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm";
 export const DT = "font-medium text-slate-500 dark:text-slate-400";
 export const DD = "text-slate-900 dark:text-slate-100";
 // #414: DL's fixed max-content label column ("IMDb Votes", "Box Office", ...)

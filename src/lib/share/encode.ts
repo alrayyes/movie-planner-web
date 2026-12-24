@@ -42,12 +42,6 @@ export function toSharedViewing(v: LoggedViewing): SharedViewing {
   return shared;
 }
 
-// A generous but real ceiling — comfortably under what browsers/servers
-// support, but small enough to still work when pasted into a chat app or
-// an email, which is the actual point of a link. Checked against the
-// finished URL (query param included), not just the encoded payload.
-export const MAX_SHARE_URL_LENGTH = 6000;
-
 // #335: pinned to the plain-ArrayBuffer-backed form throughout this
 // file — a bare `Uint8Array` type-checks as `Uint8Array<ArrayBufferLike>`
 // under this project's TypeScript version, which could in principle wrap

@@ -1,7 +1,7 @@
 import { IndexedDbActivityLogStore } from "./indexeddb-store";
 import type { ActivityLogEntry, ActivityLogStore } from "./types";
 
-export type { ActivityAction, ActivityLogEntry, ActivityLogStore, FieldChange } from "./types";
+export type { ActivityLogEntry, ActivityLogStore } from "./types";
 
 let instance: ActivityLogStore | undefined;
 
