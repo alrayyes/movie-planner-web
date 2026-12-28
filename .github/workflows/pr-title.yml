@@ -16,8 +16,10 @@ on:
 permissions:
   pull-requests: read
 
+# The head is part of the group: a late `edited` event carries the old one, and
+# would otherwise cancel the new head's run of a required check.
 concurrency:
-  group: pr-title-${{ github.event.pull_request.number }}
+  group: pr-title-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}
   cancel-in-progress: true
 
 env:
