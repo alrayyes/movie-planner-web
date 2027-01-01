@@ -6,7 +6,8 @@
 // offline use. Cross-origin and non-GET requests (CalDAV, OMDb, TMDb —
 // this app's actual data, sent with the visitor's own credentials) are
 // never intercepted, so this can't cache or alter them.
-const CACHE_NAME = "movie-planner-web-v1";
+// v2: v1 could hold error responses, and activating drops it (#1141).
+const CACHE_NAME = "movie-planner-web-v2";
 const APP_SHELL = ["/", "/manifest.json", "/favicon.svg", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
@@ -30,10 +31,18 @@ self.addEventListener("fetch", (event) => {
   event.respondWith(
     fetch(request)
       .then((response) => {
-        const responseCopy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(request, responseCopy));
+        // An error isn't worth remembering, and it would replace a good copy.
+        if (response.ok) {
+          const responseCopy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(request, responseCopy));
+        }
         return response;
       })
-      .catch(() => caches.match(request).then((cached) => cached ?? caches.match("/"))),
+      .catch(async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        // Only a page load can make sense of the home page's HTML.
+        return request.mode === "navigate" ? caches.match("/") : Response.error();
+      }),
   );
 });

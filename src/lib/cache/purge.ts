@@ -13,7 +13,7 @@ import { clearViewingsCache } from "../caldav/viewings-cache";
 // own form is for), the activity log and its diff baseline (clearing the
 // baseline would log the whole calendar as new), and the theme.
 
-// The worker names its cache `movie-planner-web-v1` and bumps the suffix when it
+// The worker names its cache `movie-planner-web-vN` and bumps the suffix when it
 // changes shape, so anything with this prefix is ours and nothing else is.
 const SERVICE_WORKER_CACHE_PREFIX = "movie-planner-web";
 
