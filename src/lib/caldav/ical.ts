@@ -17,6 +17,7 @@ type StringViewingField = {
 // feature. See types.ts for the full field mapping.
 const X_PROPERTIES: Record<string, StringViewingField> = {
   "X-MEDIUM": "medium",
+  "X-ROOM-TYPE": "roomType",
   "X-DIRECTOR": "director",
   "X-ACTORS": "actors",
   "X-RATING-IMDB": "ratingImdb",

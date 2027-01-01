@@ -59,6 +59,14 @@ describe("diffCaldavSnapshot", () => {
     ]);
   });
 
+  test("reports a room type another writer changed", () => {
+    const previous = new Map([[DUNE.uid, DUNE]]);
+    const changed: LoggedViewing = { ...DUNE, roomType: "IMAX", lastModifiedBy: "cli" };
+    expect(diffCaldavSnapshot(previous, [changed])[0]?.changes).toEqual([
+      { field: "roomType", before: undefined, after: "IMAX" },
+    ]);
+  });
+
   test("skips a self-made update already logged by the write-time path", () => {
     const previous = new Map([[DUNE.uid, DUNE]]);
     const changed: LoggedViewing = { ...DUNE, venue: "Pathé De Munt", lastModifiedBy: "web" };

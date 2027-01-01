@@ -43,6 +43,7 @@ X-SYNOPSIS                synopsis
 X-BOOKING-REF             bookingRef
 X-ROW                     row
 X-SEAT                    seat
+X-ROOM-TYPE               roomType
 X-LETTERBOXD-URL          letterboxdUrl
 X-LETTERBOXD-RATING       letterboxdRating
 X-NOTES                   notes

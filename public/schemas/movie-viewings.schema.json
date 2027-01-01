@@ -73,6 +73,7 @@
         "synopsis": { "type": "string" },
         "row": { "type": "string" },
         "seat": { "type": "string" },
+        "room_type": { "type": "string" },
         "rated": { "type": "string" },
         "runtime": { "type": "string" },
         "movie_language": { "type": "string" },

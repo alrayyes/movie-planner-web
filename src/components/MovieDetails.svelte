@@ -38,6 +38,8 @@ import { buildOmdbPicker } from "../lib/omdb/picker";
 import { applyOmdbCandidate, noMatchMessage, refreshMetadata } from "../lib/omdb/refresh-actions";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import { releasedDayOfWeek } from "../lib/omdb/released-date";
+// biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
+import { roomTypeDisplay, roomTypeFieldShown, roomTypeToSave } from "../lib/room-type/room-type";
 import { encodeSharedState, type SharedState, toSharedViewing } from "../lib/share/encode";
 import { reloadOnBfcacheRestore } from "../lib/ui/bfcache";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
@@ -73,6 +75,8 @@ import IconRottenTomatoes from "./icons/IconRottenTomatoes.svelte";
 import MediumPicker from "./MediumPicker.svelte";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import PosterPlaceholder from "./PosterPlaceholder.svelte";
+// biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
+import RoomTypePicker from "./RoomTypePicker.svelte";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import VenueMap from "./VenueMap.svelte";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
@@ -166,6 +170,10 @@ let picklists = $state<Picklists>({ media: [], venues: [] });
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let missingVenues = $state<MissingVenue[]>([]);
 let cachedViewingsForBackfill: LoggedViewing[] | undefined;
+// biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
+let roomTypesInUse = $state<(string | undefined)[]>([]);
+// biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
+let addedRoomTypes = $state<string[]>([]);
 let pickerArea = $state<HTMLDivElement | undefined>();
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let showingPicker = $state(false);
@@ -211,6 +219,10 @@ function startEdit(current: LoggedViewing) {
 	// a blank stored medium (see mediumDisplay) edits as that same
 	// default rather than an empty string matching no <option> at all.
 	editValues.medium = current.medium || "Cinema";
+	editValues.roomType = current.roomType ?? "";
+	addedRoomTypes = [];
+	// Read the history again: the last save may have changed it.
+	cachedViewingsForBackfill = undefined;
 	editing = true;
 	// #646: fired here rather than on mount — the Venue select's own
 	// "Already in your history" group only matters once editing starts,
@@ -321,6 +333,7 @@ async function loadMissingVenues() {
 			return;
 		}
 	}
+	roomTypesInUse = cachedViewingsForBackfill.map((entry) => entry.roomType);
 	missingVenues = venuesMissingFromPicklist(cachedViewingsForBackfill, picklists.venues);
 }
 
@@ -354,6 +367,7 @@ async function handleSave(current: LoggedViewing) {
 		end: new Date(editValues.end ?? "").toISOString(),
 		medium: editValues.medium ?? "",
 		venue: editValues.venue || undefined,
+		roomType: roomTypeToSave(editValues.roomType ?? "", editValues.medium ?? "", current),
 		geo: venueEntry?.geo,
 		city: venueEntry?.city,
 		country: venueEntry?.country,
@@ -720,6 +734,16 @@ reloadOnBfcacheRestore(() => void load());
               <p class={STATUS_TEXT}>Using {editValues.venue}'s known location.</p>
             {/if}
           </div>
+          {#if roomTypeFieldShown(editValues.medium ?? "", viewing)}
+            <div class="flex flex-col gap-2 sm:col-span-2">
+              <RoomTypePicker
+                idPrefix="details"
+                inUse={roomTypesInUse}
+                bind:value={editValues.roomType}
+                bind:added={addedRoomTypes}
+              />
+            </div>
+          {/if}
         </div>
         <div class="flex gap-2">
           <button type="button" class={BUTTON_PRIMARY} onclick={() => handleSave(viewing!)}>
@@ -939,6 +963,10 @@ reloadOnBfcacheRestore(() => void load());
                     {venueDisplay(viewing.venue, viewing.city)}
                   </a>
                 </dd>
+              {/if}
+              {#if viewing.roomType}
+                <dt class={DT}>Room type</dt>
+                <dd class={DD}>{roomTypeDisplay(viewing.roomType)}</dd>
               {/if}
               {#if viewing.rated}
                 <!-- #372/#535: the movie's own OMDb-derived Rated field,

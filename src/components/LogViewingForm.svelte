@@ -15,6 +15,8 @@ import {
 	searchOmdb,
 } from "../lib/omdb/client";
 import { buildOmdbPicker } from "../lib/omdb/picker";
+// biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
+import { roomTypeFieldShown, roomTypeToSave } from "../lib/room-type/room-type";
 import { enrichWithTmdb } from "../lib/tmdb/client";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import {
@@ -33,6 +35,8 @@ import { findVenueEntry } from "../lib/venue/lookup";
 import ErrorToast from "./ErrorToast.svelte";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import MediumPicker from "./MediumPicker.svelte";
+// biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
+import RoomTypePicker from "./RoomTypePicker.svelte";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import VenuePicker from "./VenuePicker.svelte";
 
@@ -70,6 +74,7 @@ let pickerArea = $state<HTMLDivElement>();
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let missingVenues = $state<MissingVenue[]>([]);
 let cachedViewingsForBackfill: LoggedViewing[] | undefined;
+let roomTypesInUse = $state<(string | undefined)[]>([]);
 
 // #593: gates the manual form's own "Search OMDb" button, same condition
 // MovieDetails.svelte's omdbActive uses — no point offering a search
@@ -206,6 +211,7 @@ async function loadMissingVenues() {
 			return;
 		}
 	}
+	roomTypesInUse = cachedViewingsForBackfill.map((entry) => entry.roomType);
 	missingVenues = venuesMissingFromPicklist(cachedViewingsForBackfill, picklists.venues);
 }
 
@@ -277,6 +283,9 @@ let endTime = $state("");
 // #600: "Cinema" is always a selectable option (MediumPicker.svelte),
 // so it's the sensible default rather than an empty string that would
 // match no <option> at all.
+let roomType = $state("");
+// biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
+let addedRoomTypes = $state<string[]>([]);
 let medium = $state(CINEMA);
 let venue = $state("");
 
@@ -400,6 +409,7 @@ async function handleManualSubmit(event: SubmitEvent) {
 				start: toIsoDateTime(date, startTime || undefined),
 				end: toIsoDateTime(date, endTime || startTime || undefined),
 				medium,
+				roomType: roomTypeToSave(roomType, medium),
 				venue: loggedVenue,
 				geo: venueEntry?.geo,
 				city: venueEntry?.city,
@@ -409,6 +419,8 @@ async function handleManualSubmit(event: SubmitEvent) {
 			},
 			selectedOmdbMatch,
 		);
+		cachedViewingsForBackfill?.push(result.viewing);
+		roomTypesInUse = [...roomTypesInUse, result.viewing.roomType];
 		// #893: logged either way; say why when OMDb couldn't add metadata.
 		status = result.omdbSkippedBecause
 			? `Logged without metadata. ${result.omdbSkippedBecause}`
@@ -418,6 +430,7 @@ async function handleManualSubmit(event: SubmitEvent) {
 		startTime = "";
 		endTime = "";
 		medium = CINEMA;
+		roomType = "";
 		venue = "";
 		selectedOmdbMatch = undefined;
 		await learnFromViewing(loggedMedium, loggedVenue);
@@ -486,6 +499,9 @@ async function handleManualSubmit(event: SubmitEvent) {
 
       {#if venue && selectedVenueEntry?.geo}
         <p class={STATUS_TEXT}>Using {venue}'s known location.</p>
+      {/if}
+      {#if roomTypeFieldShown(medium)}
+        <RoomTypePicker idPrefix="log" inUse={roomTypesInUse} bind:value={roomType} bind:added={addedRoomTypes} />
       {/if}
 
       <button type="submit" class={`${BUTTON_PRIMARY} self-start`}>Log viewing</button>

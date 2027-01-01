@@ -91,3 +91,12 @@ unhandled error.
 
 - **WHEN** a visitor loads the details page with a `uid` that doesn't exist, or with no `uid` at all
 - **THEN** the system SHALL show a "not found" message and a link back to the overview, rather than an error
+
+### Requirement: Details page shows the room type
+
+The system SHALL show a viewing's room type when it has one.
+
+#### Scenario: Room type shown
+
+- **WHEN** a visitor opens a viewing stored with the room type `imax`
+- **THEN** the details SHALL show "IMAX"
