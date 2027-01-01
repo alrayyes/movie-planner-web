@@ -13,7 +13,7 @@ describe("registerServiceWorker", () => {
     Object.defineProperty(globalThis, "navigator", {
       configurable: true,
       value: withServiceWorker
-        ? { serviceWorker: { register: (url: string) => registered.push(url) } }
+        ? { serviceWorker: { register: async (url: string) => void registered.push(url) } }
         : {},
     });
   };
@@ -44,6 +44,18 @@ describe("registerServiceWorker", () => {
     expect(registered).toEqual([]);
     listeners.load?.();
     expect(registered).toEqual(["/sw.js"]);
+  });
+
+  test("stays quiet where the browser refuses to register", () => {
+    const handlers: unknown[] = [];
+    const refused = { catch: (handler: unknown) => handlers.push(handler) };
+    Object.defineProperty(globalThis, "navigator", {
+      configurable: true,
+      value: { serviceWorker: { register: () => refused } },
+    });
+    registerServiceWorker();
+    listeners.load?.();
+    expect(handlers).toHaveLength(1);
   });
 
   test("does nothing in a browser without service workers", () => {
