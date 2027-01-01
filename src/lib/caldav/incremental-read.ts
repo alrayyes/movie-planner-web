@@ -7,6 +7,8 @@ export interface FetchedViewings {
   viewings: LoggedViewing[];
   // Absent when the server can't sync, so the next read is a full one too.
   sync?: SyncState;
+  // The token the copy was at, when only its changes were read.
+  basedOn?: string;
 }
 
 export interface IncrementalReadDeps {
@@ -22,7 +24,7 @@ export async function readIncrementally(
   const base = copy?.sync ? { viewings: copy.viewings, hrefs: copy.sync.hrefs } : null;
   const token = copy?.sync?.token ?? "";
   const delta = await deps.changesSince(token);
-  if (delta) return applyChanges(base, delta);
+  if (delta) return { ...applyChanges(base, delta), basedOn: base ? token : undefined };
   // A refused token: an empty one asks for everything and gets a new token.
   if (token) {
     const everything = await deps.changesSince("");

@@ -24,9 +24,15 @@ export interface ViewingsCacheStore {
   // cached, empty calendar.
   load(account: string): Promise<CachedViewings | null>;
   // Replaces the account's whole copy, keeping the order the server gave.
-  replaceAll(account: string, viewings: LoggedViewing[], sync?: SyncState): Promise<void>;
+  replaceAll(
+    account: string,
+    viewings: LoggedViewing[],
+    sync?: SyncState,
+    basedOn?: string,
+  ): Promise<void>;
   // No-ops for an account with no full copy yet (see above).
   upsert(account: string, viewing: LoggedViewing): Promise<void>;
+  forgetSync(account: string): Promise<void>;
   remove(account: string, uid: string): Promise<void>;
   // Drops every account except this one, so a visitor who points the app at
   // a different calendar never sees the old one's viewings.
@@ -90,10 +96,22 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
     }
   }
 
-  async replaceAll(account: string, viewings: LoggedViewing[], sync?: SyncState): Promise<void> {
+  async replaceAll(
+    account: string,
+    viewings: LoggedViewing[],
+    sync?: SyncState,
+    basedOn?: string,
+  ): Promise<void> {
     const db = await openViewingsCache();
     try {
       const tx = db.transaction([VIEWINGS_STORE, META_STORE], "readwrite");
+      if (basedOn !== undefined) {
+        // Cleared or moved on since the read began, here or in another tab.
+        const meta = await result<Pick<CachedViewings, "sync"> | undefined>(
+          tx.objectStore(META_STORE).get(account),
+        );
+        if (meta?.sync?.token !== basedOn) return;
+      }
       const store = tx.objectStore(VIEWINGS_STORE);
       store.delete(accountRange(account));
       viewings.forEach((viewing, seq) => {
@@ -120,6 +138,19 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
       // clone. A viewing is JSON-shaped, so a round trip leaves plain data.
       const plain: LoggedViewing = JSON.parse(JSON.stringify(viewing));
       store.put({ account, uid: plain.uid, seq, viewing: plain } satisfies ViewingRecord);
+      await done(tx);
+    } finally {
+      db.close();
+    }
+  }
+
+  async forgetSync(account: string): Promise<void> {
+    const db = await openViewingsCache();
+    try {
+      const tx = db.transaction(META_STORE, "readwrite");
+      const meta = await result<object | undefined>(tx.objectStore(META_STORE).get(account));
+      if (!meta) return;
+      tx.objectStore(META_STORE).put({ ...meta, sync: undefined });
       await done(tx);
     } finally {
       db.close();
@@ -156,8 +187,9 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
 
 // #765: the whole cache, every account, for the Settings button that clears a
 // browser's local copy. A page opened afterwards finds nothing cached and waits
-// for the server, as it did before there was a cache. A background refresh that
-// was already in flight can still write its fresh answer back, which is fine.
+// for the server, as it did before there was a cache. A full read already in
+// flight can still write its answer back, which is fine. Changes read on top of
+// the cleared copy are refused by replaceAll.
 export async function clearViewingsCache(
   open: () => Promise<IDBDatabase> = openViewingsCache,
 ): Promise<void> {
@@ -210,6 +242,18 @@ export async function uncacheViewing(config: CaldavConfig, uid: string): Promise
     const account = await accountKeyFor(config);
     noteWrite(account);
     await getViewingsCacheStore().remove(account, uid);
+  } catch {
+    // Best-effort.
+  }
+}
+
+// For when the server and the copy disagree in a way no change list will
+// report: the next read is a full one.
+export async function forgetSyncFor(config: CaldavConfig): Promise<void> {
+  try {
+    const account = await accountKeyFor(config);
+    noteWrite(account);
+    await getViewingsCacheStore().forgetSync(account);
   } catch {
     // Best-effort.
   }

@@ -19,7 +19,11 @@ which also gets a token.
   before. Authentication, rate-limit and server errors are reported, not hidden
   by a second request.
 - The activity-log sync reads the server's state as the copy plus the changes.
-  Export, import's duplicate check and the WebMCP search still read everything.
+  Export, import's duplicate check and the WebMCP search ignore the copy and
+  read everything.
+- A server may name a changed event without sending it. That read is full.
+- A delete the server answers with 404 drops the token, so the next read is
+  full.
 
 ## Consequences
 

@@ -19,7 +19,7 @@ import { parseRetryAfter } from "./retry";
 import { parseSyncResponse, type SyncChanges } from "./sync-changes";
 import type { CaldavConfig, DateRange, LoggedViewing, NewViewing, Picklists } from "./types";
 import { validateCaldavConfig } from "./validate-config";
-import { cacheViewing, uncacheViewing } from "./viewings-cache";
+import { cacheViewing, forgetSyncFor, uncacheViewing } from "./viewings-cache";
 
 function authHeader(config: CaldavConfig): string {
   return `Basic ${btoa(`${config.username}:${config.password}`)}`;
@@ -103,7 +103,7 @@ export async function listViewings(
 
 // A server that answers one of these can't do an incremental read, or no longer
 // knows the token. Anything else is a failure the caller should hear about.
-const NO_SYNC_STATUSES = new Set([400, 403, 404, 405, 409, 412, 415, 501, 507]);
+const NO_SYNC_STATUSES = new Set([400, 403, 404, 405, 409, 412, 415, 422, 501, 507]);
 
 // RFC 6578: what changed since `token`, or everything for an empty one. Null
 // means the server can't say, and the caller reads the whole calendar instead.
@@ -343,8 +343,11 @@ export async function deleteViewing(
     { timeoutMs: options.timeoutMs },
   );
   if (response.status === 404) {
-    // Already gone on the server; make sure the cached copy agrees.
+    // Already gone on the server; make sure the cached copy agrees. It may also
+    // sit under another file name (#859), which no change list would bring
+    // back, so the next read is a full one.
     await uncacheViewing(config, uid);
+    await forgetSyncFor(config);
     return;
   }
   await assertOk(response, "deleting event");

@@ -78,3 +78,11 @@ describe("readIncrementally", () => {
     expect(s.asked).toEqual(["", "full"]);
   });
 });
+
+test("says which token a change list was built on", async () => {
+  const delta = { token: "t2", changed: [], removed: [] };
+  const deps = { changesSince: async () => delta, readAll: async () => [] };
+  const built = await readIncrementally({ viewings: [], sync: { token: "t1", hrefs: {} } }, deps);
+  expect(built.basedOn).toBe("t1");
+  expect((await readIncrementally(null, deps)).basedOn).toBeUndefined();
+});

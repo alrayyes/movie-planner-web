@@ -18,25 +18,40 @@ export interface SyncState {
 
 const RESPONSE = /<[^:>]*:?response[\s>][\s\S]*?<\/[^:>]*:?response>/g;
 
+// The closing tag, whatever its prefix.
+const PROPSTAT = "propstat>";
+const HAS_DATA = /<[^:>/]*:?calendar-data(?:\s[^>]*)?(?<!\/)>\s*[^<\s]/;
+
+const SYNC_TOKEN = /<[^:>/]*:?sync-token(?:\s[^>]*)?>([^<]*)</;
+const STATUS = /<[^:>/]*:?status(?:\s[^>]*)?>([^<]*)</;
+const HREF = /<[^:>/]*:?href(?:\s[^>]*)?>([^<]*)</;
+
 // An event's own text can't match: it arrives with its "<" escaped.
-function textOf(xml: string, element: string): string | undefined {
-  const match = new RegExp(`<[^:>/]*:?${element}>([^<]*)<`).exec(xml);
+function textOf(xml: string, element: RegExp): string | undefined {
+  const match = element.exec(xml);
   return match ? decodeXmlEntities((match[1] as string).trim()) : undefined;
 }
 
-// Null when the answer can't be built on: no token to continue from, or the
-// server cut it short (507).
+// Null when the answer can't be built on: no token to continue from, the
+// server cut it short (507), or it names a changed event without its data,
+// which RFC 6578 allows.
 export function parseSyncResponse(xml: string): SyncChanges | null {
-  const token = textOf(xml, "sync-token");
+  const token = textOf(xml, SYNC_TOKEN);
   if (!token) return null;
   const changed: EventResource[] = [];
   const removed: string[] = [];
   for (const [response] of xml.matchAll(RESPONSE)) {
-    if (textOf(response, "status")?.includes(" 507 ")) return null;
-    const href = textOf(response, "href");
+    const status = textOf(response, STATUS);
+    if (status?.includes(" 507 ")) return null;
+    const href = textOf(response, HREF);
     const [resource] = parseEventResourcesFromMultistatus(response);
     if (resource) changed.push(resource);
-    else if (href) removed.push(href);
+    if (resource || !href) continue;
+    // A removal is a 404 for the member itself, not for one of its properties.
+    const gone = !response.includes(PROPSTAT) && status?.includes(" 404 ");
+    // Data that isn't a viewing is gone too, as a full read would drop it.
+    if (gone || HAS_DATA.test(response)) removed.push(href);
+    else if (!href.endsWith("/")) return null;
   }
   return { token, changed, removed };
 }

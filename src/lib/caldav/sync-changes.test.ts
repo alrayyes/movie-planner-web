@@ -63,6 +63,48 @@ describe("parseSyncResponse", () => {
     expect(parseSyncResponse(xml)?.removed).toEqual(["/c/<a>.ics"]);
   });
 
+  const bare = (href: string, prop = "") =>
+    `<d:response><d:href>${href}</d:href><d:propstat><d:prop>${prop}</d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat></d:response>`;
+
+  test.each(["", "<cal:calendar-data/>", "<cal:calendar-data></cal:calendar-data>"])(
+    "reads in full when a changed event comes without its data (%p)",
+    (prop) => {
+      expect(parseSyncResponse(multistatus(bare("/c/dune.ics", prop)))).toBeNull();
+    },
+  );
+
+  test("reads in full on a member refused for another reason", () => {
+    const refused = `<d:response><d:href>/c/a.ics</d:href><d:status>HTTP/1.1 403 Forbidden</d:status></d:response>`;
+    expect(parseSyncResponse(multistatus(refused))).toBeNull();
+  });
+
+  test("ignores the collection listing itself", () => {
+    expect(parseSyncResponse(multistatus(bare("/c/")))?.removed).toEqual([]);
+  });
+
+  test("reads an address and a status that carry attributes", () => {
+    const xml = multistatus(
+      `<d:response><d:href xmlns:d="DAV:">/c/a.ics</d:href><d:status xml:lang="en">HTTP/1.1 404 Not Found</d:status></d:response>`,
+    );
+    expect(parseSyncResponse(xml)).toMatchObject({ changed: [], removed: ["/c/a.ics"] });
+  });
+
+  test.each(["calendar-data", 'C:calendar-data content-type="text/calendar"'])(
+    "drops a member whose data isn't a viewing (%p)",
+    (element) => {
+      const name = element.split(" ")[0];
+      const parsed = parseSyncResponse(
+        multistatus(bare("/c/note.ics", `<${element}>junk</${name}>`)),
+      );
+      expect(parsed).toEqual({ token: expect.any(String), changed: [], removed: ["/c/note.ics"] });
+    },
+  );
+
+  test("reads a token that carries attributes", () => {
+    const xml = '<multistatus><sync-token xml:lang="en">t9</sync-token></multistatus>';
+    expect(parseSyncResponse(xml)?.token).toBe("t9");
+  });
+
   test("can't be used without a token", () => {
     expect(parseSyncResponse(multistatus("", ""))).toBeNull();
   });

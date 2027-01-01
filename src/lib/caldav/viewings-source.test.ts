@@ -93,10 +93,47 @@ describe("the copy a read builds on", () => {
       writeEpoch: () => 0,
     });
 
-    await s.fetchFresh(CONFIG);
+    await s.fetchSynced(CONFIG);
 
     expect(seen).toEqual([[DUNE]]);
     expect(saved).toEqual([{ viewings: [ANORA], sync: { token: "t2", hrefs: {} } }]);
+  });
+});
+
+describe("a read of the server itself", () => {
+  function recording() {
+    const store = fakeStore([DUNE]);
+    const builtOn: unknown[] = [];
+    const s = createViewingsSource({
+      fetchAll: async (_config, copy) => {
+        builtOn.push((await copy())?.viewings ?? null);
+        return { viewings: [ANORA] };
+      },
+      store: store as unknown as ViewingsCacheStore,
+      accountKey: async () => "account-1",
+      writeEpoch: () => 0,
+    });
+    return { s, builtOn };
+  }
+
+  test("a fresh fetch ignores the copy, and a synced one builds on it", async () => {
+    const { s, builtOn } = recording();
+    await s.fetchFresh(CONFIG);
+    await s.fetchSynced(CONFIG);
+    expect(builtOn).toEqual([null, [ANORA]]);
+  });
+
+  test("never joins a request that builds on the copy", async () => {
+    const { s, builtOn } = recording();
+    await Promise.all([s.fetchSynced(CONFIG), s.fetchFresh(CONFIG)]);
+    expect(builtOn).toHaveLength(2);
+    expect(builtOn).toContain(null);
+  });
+
+  test("can be joined by a call that would take either", async () => {
+    const { s, builtOn } = recording();
+    await Promise.all([s.fetchFresh(CONFIG), s.fetchSynced(CONFIG)]);
+    expect(builtOn).toEqual([null]);
   });
 });
 

@@ -81,7 +81,7 @@ describe("syncChanges", () => {
     expect(body).toContain("<C:calendar-data/>");
   });
 
-  test.each([400, 403, 404, 405, 409, 412, 415, 501, 507])(
+  test.each([400, 403, 404, 405, 409, 412, 415, 422, 501, 507])(
     "says it can't when the server answers %i",
     async (status) => {
       answering(status);
