@@ -11,9 +11,10 @@ overview's own filterable table can't show.
 
 The system SHALL offer a `/calendar` page rendering a GitHub-contribution-graph-style
 heatmap of the visitor's whole logged history: one grid per calendar
-year, the newest year first, weeks as columns running left to right,
-Sunday-to-Saturday as rows, month labels positioned above the columns
-they span, and one cell per day shaded by how many viewings were
+year, the newest year first, weeks as columns running from the latest
+on the left to the earliest on the right, Sunday-to-Saturday as rows,
+month labels positioned above the leftmost column of the month they
+name, and one cell per day shaded by how many viewings were
 logged on it. A day with no logged viewings SHALL render as the
 lightest/empty shade, not an error or a gap in the grid.
 
@@ -41,6 +42,12 @@ lightest/empty shade, not an error or a gap in the grid.
 
 - **WHEN** a visitor opens `/calendar` with logged viewings spanning more than one calendar year
 - **THEN** the system SHALL render each year's grid in descending order, the most recent year first
+
+#### Scenario: Weeks render newest first
+
+- **WHEN** a visitor opens `/calendar` with logged viewings
+- **THEN** the system SHALL place each year's latest week in the leftmost column (the top row on a narrow screen), with month labels reading newest to oldest
+- **AND** a week shared by two months SHALL count towards the newer one when placing labels
 
 ### Requirement: A day cell opens a popup listing that day's own viewings
 

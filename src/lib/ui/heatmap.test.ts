@@ -109,7 +109,8 @@ describe("buildYearGrids", () => {
     const [grid] = buildYearGrids(counts, new Date(2026, 11, 31));
 
     expect(grid).toBeDefined();
-    const firstWeek = grid?.weeks[0];
+    // The week holding January 1st is the rightmost column.
+    const firstWeek = grid?.weeks.at(-1);
     expect(firstWeek?.days[0]).toBeNull();
     expect(firstWeek?.days[1]).toBeNull();
     expect(firstWeek?.days[2]).toBeNull();
@@ -150,21 +151,35 @@ describe("buildYearGrids", () => {
     expect(allDays.some((d) => d?.date === "2025-12-31")).toBe(true);
   });
 
-  test("one month label per month, positioned on the week column containing that month's 1st", () => {
-    const counts = new Map([["2026-01-01", 1]]);
-    const [grid] = buildYearGrids(counts, new Date(2026, 2, 31)); // through March
+  // #1137: newest first, left to right.
+  test("week columns run from the latest week to the earliest, each still Sunday first", () => {
+    const [grid] = buildYearGrids(new Map([["2026-01-01", 1]]), new Date(2026, 2, 4));
+
+    const firstDays = grid?.weeks.map((week) => week.days.find((d) => d !== null)?.date);
+    expect(firstDays).toEqual([...(firstDays ?? [])].sort().reverse());
+    expect(grid?.weeks[0]?.days[0]?.date).toBe("2026-03-01");
+    expect(grid?.weeks[0]?.days[3]?.date).toBe("2026-03-04");
+  });
+
+  test("one month label per month, newest first, on that month's leftmost column", () => {
+    const [grid] = buildYearGrids(new Map([["2026-01-01", 1]]), new Date(2026, 2, 31));
 
     expect(grid?.monthLabels).toEqual([
-      { weekIndex: 0, monthKey: "2026-01", label: "Jan" },
-      expect.objectContaining({ monthKey: "2026-02", label: "Feb" }),
-      expect.objectContaining({ monthKey: "2026-03", label: "Mar" }),
+      { weekIndex: 0, monthKey: "2026-03", label: "Mar" },
+      // The week of 1 March starts in March, so February starts a column later.
+      { weekIndex: 5, monthKey: "2026-02", label: "Feb" },
+      { weekIndex: 9, monthKey: "2026-01", label: "Jan" },
     ]);
-    // Each label's own week column really does contain that month's
-    // 1st, not just an approximate column.
-    for (const m of grid?.monthLabels ?? []) {
-      const week = grid?.weeks[m.weekIndex];
-      expect(week?.days.some((d) => d?.date === `${m.monthKey}-01`)).toBe(true);
-    }
+  });
+
+  test("a week shared by two months belongs to the newer one", () => {
+    // Saturday 2 May 2026: the week of 26 April holds both months.
+    const [grid] = buildYearGrids(new Map([["2026-01-01", 1]]), new Date(2026, 4, 2));
+
+    expect(grid?.monthLabels.slice(0, 2)).toEqual([
+      { weekIndex: 0, monthKey: "2026-05", label: "May" },
+      { weekIndex: 1, monthKey: "2026-04", label: "Apr" },
+    ]);
   });
 });
 
@@ -178,7 +193,7 @@ describe("buildYearGrids, where a grid ends", () => {
     // Sunday 29 December 2024 and the last ends Saturday 3 January 2026.
     const [grid] = buildYearGrids(new Map([["2025-06-01", 1]]), new Date(2026, 8, 10));
     expect(grid?.weeks).toHaveLength(53);
-    expect(cells(grid?.weeks.at(-1))).toEqual([
+    expect(cells(grid?.weeks[0])).toEqual([
       "2025-12-28",
       "2025-12-29",
       "2025-12-30",
@@ -193,14 +208,14 @@ describe("buildYearGrids, where a grid ends", () => {
     const [grid] = buildYearGrids(new Map([["2027-03-01", 2]]), new Date(2026, 8, 10));
     const days = grid?.weeks.flatMap((w) => w.days).filter((d) => d !== null) ?? [];
     expect(days.find((d) => d?.date === "2027-03-01")?.count).toBe(2);
-    expect(days.at(-1)?.date).toBe("2027-12-31");
+    expect(grid?.weeks[0]?.days.some((d) => d?.date === "2027-12-31")).toBe(true);
   });
 
   test("the current year ends at today and is padded to that week's Saturday", () => {
     // Wednesday 4 March 2026: the last week is 1 to 7 March, with 5 to 7 empty.
     const [grid] = buildYearGrids(new Map([["2026-03-04", 1]]), new Date(2026, 2, 4));
     expect(grid?.weeks).toHaveLength(10);
-    expect(cells(grid?.weeks.at(-1))).toEqual([
+    expect(cells(grid?.weeks[0])).toEqual([
       "2026-03-01",
       "2026-03-02",
       "2026-03-03",
@@ -215,7 +230,7 @@ describe("buildYearGrids, where a grid ends", () => {
     // Sunday 8 March 2026: its week holds one cell, then six empty ones.
     const [grid] = buildYearGrids(new Map([["2026-03-08", 1]]), new Date(2026, 2, 8));
     expect(grid?.weeks).toHaveLength(11);
-    expect(cells(grid?.weeks.at(-1))).toEqual(["2026-03-08", null, null, null, null, null, null]);
+    expect(cells(grid?.weeks[0])).toEqual(["2026-03-08", null, null, null, null, null, null]);
   });
 
   test("years come back newest first whatever order the counts were built in", () => {

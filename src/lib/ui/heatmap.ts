@@ -87,7 +87,6 @@ function buildYearGrid(year: string, counts: Map<string, number>, today: Date): 
   gridEnd.setDate(gridEnd.getDate() + (6 - gridEnd.getDay()));
 
   const weeks: HeatmapWeek[] = [];
-  const monthLabels: HeatmapMonthLabel[] = [];
 
   for (
     let weekStart = new Date(gridStart);
@@ -107,23 +106,29 @@ function buildYearGrid(year: string, counts: Map<string, number>, today: Date): 
       days.push({ date: key, count: counts.get(key) ?? 0 });
     }
 
-    const weekIndex = weeks.length;
     weeks.push({ days });
-
-    // A month's label goes on whichever column actually contains its
-    // own 1st — not the column's own first non-padding day, which can
-    // still belong to the previous month when a month starts mid-week
-    // (that column would then wrongly carry the old month's label one
-    // extra week).
-    for (const day of days) {
-      if (day && day.date.slice(-2) === "01") {
-        const monthKey = day.date.slice(0, 7);
-        monthLabels.push({ weekIndex, monthKey, label: monthShortLabel(monthKey) });
-      }
-    }
   }
 
-  return { year, weeks, monthLabels };
+  // #1137: newest first, so the latest viewings are on the left.
+  weeks.reverse();
+
+  return { year, weeks, monthLabels: monthLabelsFor(weeks) };
+}
+
+// A column belongs to the month of its last day in the year, so a week shared
+// by two months goes to the newer one. Each month is labelled on its leftmost
+// column, which with newest-first columns is the first one that belongs to it.
+function monthLabelsFor(weeks: HeatmapWeek[]): HeatmapMonthLabel[] {
+  const labels = new Map<string, HeatmapMonthLabel>();
+  weeks.forEach((week, weekIndex) => {
+    for (const day of week.days.filter((cell) => cell !== null).slice(-1)) {
+      const monthKey = day.date.slice(0, 7);
+      if (!labels.has(monthKey)) {
+        labels.set(monthKey, { weekIndex, monthKey, label: monthShortLabel(monthKey) });
+      }
+    }
+  });
+  return [...labels.values()];
 }
 
 // #536: redesigned from a stacked month-by-month grid (#198/#204's
