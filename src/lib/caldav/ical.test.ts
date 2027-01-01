@@ -845,3 +845,29 @@ describe("parseEventResourcesFromMultistatus", () => {
     expect(parseEventResourcesFromMultistatus(xml)[0]?.href).toBeUndefined();
   });
 });
+
+describe("room type", () => {
+  const viewing = {
+    title: "Dune",
+    start: "2026-01-01T19:00:00.000Z",
+    end: "2026-01-01T21:00:00.000Z",
+    medium: "Cinema",
+  };
+
+  test("round-trips through X-ROOM-TYPE", () => {
+    const ics = serializeViewingToVEvent("uid-1", { ...viewing, roomType: "IMAX" });
+    expect(ics).toContain("X-ROOM-TYPE:IMAX");
+    expect(parseVEventToViewing(ics).roomType).toBe("IMAX");
+  });
+
+  test("writes no property without one", () => {
+    const ics = serializeViewingToVEvent("uid-1", viewing);
+    expect(ics).not.toContain("X-ROOM-TYPE");
+    expect(parseVEventToViewing(ics).roomType).toBeUndefined();
+  });
+
+  test("isn't kept as an unknown property once it's cleared", () => {
+    const ics = serializeViewingToVEvent("uid-1", { ...viewing, roomType: "IMAX" });
+    expect(extractUnknownProperties(ics)).toEqual([]);
+  });
+});

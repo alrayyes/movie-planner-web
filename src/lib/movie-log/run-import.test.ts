@@ -528,6 +528,7 @@ describe("writing to the calendar", () => {
     end: "2026-01-01T21:30:00.000Z",
     medium: "cinema",
     venue: "Odeon Amsterdam",
+    roomType: "Dolby Cinema",
     city: "Amsterdam",
     country: "Netherlands",
     streetAddress: "Kinkerstraat 1",

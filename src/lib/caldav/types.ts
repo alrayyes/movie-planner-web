@@ -30,6 +30,9 @@ export interface LoggedViewing {
   end: string; // ISO 8601
   medium: string;
   venue?: string;
+  // The kind of room (IMAX, Dolby Cinema, 4DX), absent when unknown. Free text,
+  // shared with the CLI (alrayyes/movie-planner#604), and separate from medium.
+  roomType?: string;
   // #267: a recognized venue's city/country, from the CLI's own
   // hardcoded chain/location table (alrayyes/movie-planner#217) —
   // structured, not parsed out of `venue`/LOCATION's own
