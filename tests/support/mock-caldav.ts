@@ -111,6 +111,7 @@ export function mockCaldavServer(
   let held: Promise<void> | undefined;
 
   const origin = new URL(baseUrl).origin;
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
   page.route(`${origin}/**`, async (route: Route) => {
     const request = route.request();
     const method = request.method();

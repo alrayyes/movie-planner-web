@@ -43,6 +43,7 @@ export function filterViewings(
   const releasedMonthFilter = (filters.releasedMonth ?? "").trim();
   const roomTypeFilter = roomTypeKey(filters.roomType ?? "");
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
   return viewings.filter((v) => {
     if (titleFilter && !v.title.toLowerCase().includes(titleFilter)) return false;
     if (mediumFilter && v.medium.toLowerCase() !== mediumFilter) return false;

@@ -17,6 +17,7 @@ export type Sources = {
   workflows: Record<string, string>;
 };
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 export function playwrightImageProblems({ packageJson, lockfile, workflows }: Sources): string[] {
   const problems: string[] = [];
 

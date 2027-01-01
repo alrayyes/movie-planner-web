@@ -354,6 +354,7 @@ const IMDB_URL_RE = /https:\/\/www\.imdb\.com\/title\/(tt\d+)\/?/;
 // attempt to parse it out — it's always last, after Notes, per
 // docs/calendar-schema.md, so the label on Notes is what keeps the two
 // from being confused when an entry carries both.
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 function parseDescriptionMetadata(
   description: string,
 ): Partial<
@@ -437,6 +438,7 @@ function parseDescriptionMetadata(
   return result;
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 export function parseVEventToViewing(raw: string): LoggedViewing {
   const properties = parseProperties(unfoldLines(raw), "BEGIN:VEVENT", "END:VEVENT");
   const uid = properties.UID;

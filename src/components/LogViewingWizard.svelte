@@ -417,6 +417,7 @@ function showOmdbPicker(candidates: OmdbCandidate[]) {
 	pickerArea.replaceChildren(
 		buildOmdbPicker(
 			candidates,
+			// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 			async (candidate) => {
 				formError = "";
 				try {

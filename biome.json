@@ -18,7 +18,15 @@
     "enabled": true,
     "rules": {
       "preset": "recommended",
+      "complexity": {
+        "noExcessiveCognitiveComplexity": "error"
+      },
+      "style": {
+        "useThrowOnlyError": "error"
+      },
       "suspicious": {
+        "noExportsInTest": "error",
+        "noSkippedTests": "error",
         "useBaseline": "warn"
       }
     }

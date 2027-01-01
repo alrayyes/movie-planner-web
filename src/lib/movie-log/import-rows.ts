@@ -142,6 +142,7 @@ function coordinates(
   return { geo: { lat, lon } };
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 function rowFromRecord(rowNumber: number, raw: Record<string, unknown>): ParsedRow {
   const title = str(raw.title)?.trim();
   if (!title) return { rowNumber, error: "title is required" };
@@ -242,6 +243,7 @@ export function parseJsonImport(text: string): ParsedRow[] {
 
 // A minimal RFC 4180 line parser — quoted fields (so a title can contain a
 // comma), doubled-quote escaping, nothing fancier.
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 function parseCsvLines(text: string): string[][] {
   const rows: string[][] = [];
   let field = "";
