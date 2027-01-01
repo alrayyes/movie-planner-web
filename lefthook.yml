@@ -90,13 +90,8 @@ pre-push:
               - .github/workflows/ci.yml
             run: bun run check
 
-          # --retries=2, as CI has (playwright.config.ts): the local `wrangler
-          # dev` server this suite drives drops connections under load (workerd
-          # `Broken pipe`), which fails a few unrelated tests at random with 30
-          # second timeouts, a different few each run and all passing on a rerun
-          # (#640). CI retries them; the hook didn't, so it failed about half
-          # the time on a busy machine. A test that fails three times in a row
-          # still fails.
+          # Unit tests only. Browser suites stay out of git hooks: CI runs
+          # them (#1143).
           - name: test
             glob: &test
               - src/**
@@ -125,7 +120,7 @@ pre-push:
               - lefthook.yml
               - release-please-config.json
               - .vale.ini
-            run: bun run test:unit && bun run test:e2e --retries=2
+            run: bun run test:unit
 
     - name: biome
       glob: *lint

@@ -1,5 +1,9 @@
 import { defineConfig, devices } from "@playwright/test";
 
+// #1143: no spec may depend on the machine's time zone or locale. TZ covers the
+// specs' own `Date` code, which `use.timezoneId` (the browser) doesn't reach.
+process.env.TZ = "UTC";
+
 export default defineConfig({
   testDir: "./tests",
   // The README gallery rewrites tracked images, so it only runs on request
@@ -35,12 +39,15 @@ export default defineConfig({
   // none of this reproduces.
   workers: process.env.CI ? 1 : 3,
   forbidOnly: !!process.env.CI,
+  // A retry is a diagnostic: a test that passed only on one fails the run and
+  // is named, so it gets fixed (#1143).
   retries: process.env.CI ? 2 : 0,
+  failOnFlakyTests: !!process.env.CI,
   // #526: a dead webServer (workerd/wrangler crashing mid-suite) doesn't
   // fail fast — every queued test just fails its own retries against a
   // server that's never coming back, and that can burn through CI's
   // entire job timeout before this whole `playwright test` process ever
-  // exits. The job's own `|| retry` wrapper (#502) restarts the server on
+  // exits. scripts/e2e-ci.sh (#502, #1143) restarts the server on
   // a second invocation, but only gets a chance to run once the first
   // invocation actually returns — so it needs a hard ceiling well under
   // the job's own timeout, not the job timeout itself. Bumped again
@@ -57,6 +64,8 @@ export default defineConfig({
   use: {
     baseURL: "http://localhost:4321",
     trace: "on-first-retry",
+    timezoneId: "UTC",
+    locale: "en-US",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   // Playwright builds and serves the Worker through wrangler, not
