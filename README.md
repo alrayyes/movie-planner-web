@@ -52,7 +52,7 @@ by the other. The `/changelog` page's own data shape — parsed from
 
 ## Requirements
 
-- **[bun](https://bun.sh) 1.3 or newer.** It's the package manager, the
+- **[bun](https://bun.sh) 1.4 or newer.** It's the package manager, the
   runner for every script below, and the [lefthook](https://lefthook.dev)
   that runs the git hooks.
 - Your own **CalDAV calendar** (Baikal or otherwise) to point the app at —
