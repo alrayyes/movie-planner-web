@@ -74,7 +74,6 @@ let pickerArea = $state<HTMLDivElement>();
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let missingVenues = $state<MissingVenue[]>([]);
 let cachedViewingsForBackfill: LoggedViewing[] | undefined;
-// biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let roomTypesInUse = $state<(string | undefined)[]>([]);
 
 // #593: gates the manual form's own "Search OMDb" button, same condition
@@ -285,6 +284,7 @@ let endTime = $state("");
 // so it's the sensible default rather than an empty string that would
 // match no <option> at all.
 let roomType = $state("");
+// biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 let addedRoomTypes = $state<string[]>([]);
 let medium = $state(CINEMA);
 let venue = $state("");

@@ -161,6 +161,7 @@ let endTime = $state("");
 let medium = $state("Cinema");
 let venue = $state("");
 let roomType = $state("");
+// biome-ignore lint/correctness/noUnusedVariables: bound in the template below, which Biome does not parse for .svelte files
 let addedRoomTypes = $state<string[]>([]);
 
 const selectedVenueEntry = $derived(venue ? findVenueEntry(venue, picklists.venues) : undefined);
@@ -294,7 +295,7 @@ function resetWizard() {
 	roomType = "";
 	addedRoomTypes = [];
 	// This dialog outlives page navigations, so read the history again: another
-	// form may have saved since. It comes from the local cache.
+	// form may have saved since. The cache answers first.
 	cachedViewingsForBackfill = undefined;
 	venue = "";
 	formError = "";
