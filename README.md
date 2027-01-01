@@ -197,6 +197,11 @@ only tags versions — but that's this repo's own hosting choice, not a
 requirement of the app itself. Point any static host at `dist/` and it
 works the same way.
 
+The build also writes a content security policy, `nosniff` and a referrer
+policy into `dist/_headers`. Cloudflare reads that file. On another host, send
+the same headers yourself. The policy lets the app reach any HTTPS server, and
+runs only its own scripts.
+
 ## Screenshots
 
 Every page except the four the footer links to (About, Disclaimer, Privacy,
