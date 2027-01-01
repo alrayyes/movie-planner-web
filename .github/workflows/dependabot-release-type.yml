@@ -3,8 +3,12 @@
 # cuts no release, because Dependabot's prefix-development and dependency-type
 # groups aren't documented for the bun ecosystem. This upgrades the title to
 # fix(deps) when the pull request's package.json diff changes `dependencies`,
-# so a production bump releases and a dev-tooling bump doesn't. A squash merge
-# uses the pull request title, and release-please reads what lands on main.
+# so a production bump releases and a dev-tooling bump doesn't. release-please
+# reads what lands on main, and the squash subject there is the pull request
+# title because the repository's squash title setting is PR_TITLE. Under
+# COMMIT_OR_PR_TITLE a single-commit pull request took its commit's subject and
+# the retitle was lost (#1133). Auto-merge is armed without a --subject, so the
+# title is read when the merge happens.
 #
 # Fails safe: if this doesn't run, the title stays chore(deps…) and nothing
 # releases. The classification is scripts/classify-dependency-bump.ts, which
