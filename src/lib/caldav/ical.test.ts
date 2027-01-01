@@ -723,6 +723,12 @@ describe("TEXT values with backslashes", () => {
     expect(roundTrip(text)).toBe(text);
   });
 
+  test.each(["a\r\nb", "a\rb", "a\nb"])("every kind of line break is one escape (%j)", (notes) => {
+    const raw = serializeViewingToVEvent("u", { ...VIEWING, notes });
+    expect(raw).toContain("X-NOTES:a\\nb\r\n");
+    expect(roundTrip(notes)).toBe("a\nb");
+  });
+
   test("escapes another client wrote are each read as the RFC says", () => {
     const raw = [
       "BEGIN:VEVENT",
