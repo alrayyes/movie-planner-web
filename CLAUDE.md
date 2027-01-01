@@ -24,6 +24,9 @@ bun run lint                 # biome check .
 - `bun run format` fixes what `lint` finds. `format:check`, `lint:md`,
   `lint:prose`, `lint:mechanics`, `lint:tailwind` and `lint:claude` are the rest
   of what the hooks run.
+- Test tiers: unit (`bun test src scripts`), Baikal integration
+  (`test/integration/`), Playwright specs (`tests/`). The pre-push hook runs
+  only the unit tier.
 - Full list and what each one does: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Gotchas
@@ -73,9 +76,6 @@ bun run lint                 # biome check .
     socket lives in the host namespace.
   - It also gives each run its own port 4321, so two checkouts no longer share
     a server.
-  - One flake is left, about 1% on "removes the event once confirmed", with
-    a different cause (#747). A test that fails with `Viewing not found.` and
-    passes alone is that one.
 - **Stryker runs on Node, and only its test children run on bun** (#728).
   - `stryker.config.mjs` builds `bun.testFiles` from `src/lib/**/*.test.ts`. The
     runner takes an explicit list and with none it discovers every test in the

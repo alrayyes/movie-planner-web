@@ -61,12 +61,6 @@ commit-msg:
 # leaves the pushed commit and the working tree disagreeing about what was
 # reviewed.
 #
-# Parallel because of that, with one exception: `test` and `check` both write
-# the untracked `.astro/` cache (the e2e webServer runs `astro build`), and
-# overlapping they fail with `ENOENT ... rename '.astro/content-assets.mjs.tmp'`
-# before any test runs (#640). They run one after the other in a group; every
-# other job still runs alongside them.
-#
 # Each job's `glob` is what the pipeline's job covers. scripts/changed-groups.ts
 # holds the lists and its test fails when these drift (#727), so a push that
 # touches none of a job's files skips it the way ci.yml's `changes` job does.
@@ -77,55 +71,47 @@ pre-push:
     - name: knip
       run: bun run knip
 
-    - group:
-        parallel: false
-        jobs:
-          - name: check
-            glob: &lint
-              - "**/*.{ts,tsx,js,mjs,cjs,jsx,json,jsonc,css,astro,svelte}"
-              - bun.lock
-              - bunfig.toml
-              - CLAUDE.md
-              - .claude/**
-              - .github/workflows/ci.yml
-            run: bun run check
+    - name: check
+      glob: &lint
+        - "**/*.{ts,tsx,js,mjs,cjs,jsx,json,jsonc,css,astro,svelte}"
+        - bun.lock
+        - bunfig.toml
+        - CLAUDE.md
+        - .claude/**
+        - .github/workflows/ci.yml
+      run: bun run check
 
-          # --retries=2, as CI has (playwright.config.ts): the local `wrangler
-          # dev` server this suite drives drops connections under load (workerd
-          # `Broken pipe`), which fails a few unrelated tests at random with 30
-          # second timeouts, a different few each run and all passing on a rerun
-          # (#640). CI retries them; the hook didn't, so it failed about half
-          # the time on a busy machine. A test that fails three times in a row
-          # still fails.
-          - name: test
-            glob: &test
-              - src/**
-              - tests/**
-              - scripts/**
-              - test/**
-              - public/**
-              - docs/**
-              - patches/**
-              - "*.md"
-              - .github/**
-              - package.json
-              - bun.lock
-              - bunfig.toml
-              - tsconfig.json
-              - astro.config.mjs
-              - playwright.config.ts
-              - wrangler.jsonc
-              - biome.json
-              - .oxlintrc.json
-              - .prettierrc.json
-              - .commitlintrc.json
-              - .gitleaks.toml
-              - .ltex.json
-              - codecov.yml
-              - lefthook.yml
-              - release-please-config.json
-              - .vale.ini
-            run: bun run test:unit && bun run test:e2e --retries=2
+    # Unit tests only. Browser suites stay out of git hooks: CI runs
+    # them (#1143).
+    - name: test
+      glob: &test
+        - src/**
+        - tests/**
+        - scripts/**
+        - test/**
+        - public/**
+        - docs/**
+        - patches/**
+        - "*.md"
+        - .github/**
+        - package.json
+        - bun.lock
+        - bunfig.toml
+        - tsconfig.json
+        - astro.config.mjs
+        - playwright.config.ts
+        - wrangler.jsonc
+        - biome.json
+        - .oxlintrc.json
+        - .prettierrc.json
+        - .commitlintrc.json
+        - .gitleaks.toml
+        - .ltex.json
+        - codecov.yml
+        - lefthook.yml
+        - release-please-config.json
+        - .vale.ini
+      run: bun run test:unit
 
     - name: biome
       glob: *lint

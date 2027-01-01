@@ -66,6 +66,13 @@ bun run lighthouse           # Lighthouse's cache, latency and render-blocking a
 bun run screenshots          # every page's README picture, light and dark, into docs/screenshots/pages/
 ```
 
+The pre-push hook starts no browser: it runs the unit tests, and CI runs the
+Playwright specs. Run `bun run test:e2e` yourself when your change can break
+them. CI fails a test that passed only on retry and names it, so fix the flake
+instead of rerunning the job. `scripts/e2e-ci.sh` runs the suite a second time
+only when its web server stopped answering. The specs run in UTC and `en-US`
+whatever your machine is set to.
+
 A job only runs when a file it covers changed. CI's `changes` job and the
 pre-push hook's `glob:` values both read their lists from
 `scripts/changed-groups.ts`, and its test fails when they drift. A job skipped
