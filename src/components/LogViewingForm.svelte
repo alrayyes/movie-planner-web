@@ -285,6 +285,7 @@ let endTime = $state("");
 // so it's the sensible default rather than an empty string that would
 // match no <option> at all.
 let roomType = $state("");
+let addedRoomTypes = $state<string[]>([]);
 let medium = $state(CINEMA);
 let venue = $state("");
 
@@ -419,6 +420,7 @@ async function handleManualSubmit(event: SubmitEvent) {
 			selectedOmdbMatch,
 		);
 		cachedViewingsForBackfill?.push(result.viewing);
+		roomTypesInUse = [...roomTypesInUse, result.viewing.roomType];
 		// #893: logged either way; say why when OMDb couldn't add metadata.
 		status = result.omdbSkippedBecause
 			? `Logged without metadata. ${result.omdbSkippedBecause}`
@@ -499,7 +501,7 @@ async function handleManualSubmit(event: SubmitEvent) {
         <p class={STATUS_TEXT}>Using {venue}'s known location.</p>
       {/if}
       {#if roomTypeFieldShown(medium)}
-        <RoomTypePicker idPrefix="log" inUse={roomTypesInUse} bind:value={roomType} />
+        <RoomTypePicker idPrefix="log" inUse={roomTypesInUse} bind:value={roomType} bind:added={addedRoomTypes} />
       {/if}
 
       <button type="submit" class={`${BUTTON_PRIMARY} self-start`}>Log viewing</button>

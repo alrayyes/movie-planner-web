@@ -172,6 +172,7 @@ let missingVenues = $state<MissingVenue[]>([]);
 let cachedViewingsForBackfill: LoggedViewing[] | undefined;
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let roomTypesInUse = $state<(string | undefined)[]>([]);
+let addedRoomTypes = $state<string[]>([]);
 let pickerArea = $state<HTMLDivElement | undefined>();
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let showingPicker = $state(false);
@@ -218,6 +219,9 @@ function startEdit(current: LoggedViewing) {
 	// default rather than an empty string matching no <option> at all.
 	editValues.medium = current.medium || "Cinema";
 	editValues.roomType = current.roomType ?? "";
+	addedRoomTypes = [];
+	// Read the history again: the last save may have changed it.
+	cachedViewingsForBackfill = undefined;
 	editing = true;
 	// #646: fired here rather than on mount — the Venue select's own
 	// "Already in your history" group only matters once editing starts,
@@ -735,6 +739,7 @@ reloadOnBfcacheRestore(() => void load());
                 idPrefix="details"
                 inUse={roomTypesInUse}
                 bind:value={editValues.roomType}
+                bind:added={addedRoomTypes}
               />
             </div>
           {/if}

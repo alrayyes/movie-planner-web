@@ -212,3 +212,94 @@ test.describe("room type of a logged viewing", () => {
     expect(server.updates[0]?.roomType).toBe("IMAX");
   });
 });
+
+test.describe("room types offered afterwards", () => {
+  const laser = (scope: Page | Locator) => roomType(scope).locator("option", { hasText: "Laser" });
+
+  test("the log dialog offers a type saved since it was last open", async ({ page }) => {
+    await connect(page, [dune()]);
+    await openWizardDetails(page);
+    await page.keyboard.press("Escape");
+    await openDetails(page);
+    await page.getByRole("button", { name: "Edit" }).click();
+    await addRoomType(page, page.locator("body"), "Laser");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect(page.locator("#movie-status")).toHaveText("Saved.");
+
+    await expect(laser(await openWizardDetails(page))).toHaveCount(1);
+  });
+
+  test("/log still offers a type it has just saved", async ({ page }) => {
+    await connect(page, []);
+    await page.goto("/log");
+    const form = page.getByRole("form", { name: "Log a viewing manually" });
+    await page.locator("#log-title").fill("Paddington");
+    await page.locator("#log-date").fill("2026-02-01");
+    await addRoomType(page, form, "Laser");
+    await form.getByRole("button", { name: "Log viewing" }).click();
+    await expect(roomType(form)).toHaveValue("");
+
+    const medium = form.getByRole("combobox", { name: "Medium" });
+    await medium.selectOption("Netflix");
+    await medium.selectOption("Cinema");
+
+    await expect(laser(form)).toHaveCount(1);
+  });
+
+  test("the next edit offers a type the last one saved", async ({ page }) => {
+    const server = await connect(page, [dune()]);
+    await openDetails(page);
+    await page.getByRole("button", { name: "Edit" }).click();
+    await addRoomType(page, page.locator("body"), "Laser");
+    await page.getByRole("button", { name: "Save" }).click();
+    await expect.poll(() => server.updates.length).toBe(1);
+
+    await page.getByRole("button", { name: "Edit" }).click();
+    await roomType(page).selectOption("IMAX");
+
+    await expect(laser(page)).toHaveCount(1);
+  });
+
+  test("keeps a just-added type while the field is hidden", async ({ page }) => {
+    await connect(page, []);
+    const dialog = await openWizardDetails(page);
+    await addRoomType(page, dialog, "Laser");
+    await roomType(dialog).selectOption("IMAX");
+
+    const medium = dialog.getByRole("combobox", { name: "Medium" });
+    await medium.selectOption("Netflix");
+    await medium.selectOption("Cinema");
+
+    await expect(laser(dialog)).toHaveCount(1);
+  });
+
+  for (const [stored, picked] of [
+    ["Cinema", undefined],
+    ["Netflix", ""],
+  ] as const) {
+    test(`removes the type from a ${stored} viewing`, async ({ page }) => {
+      const server = await connect(page, [dune({ medium: stored, roomType: "IMAX" })]);
+      await openDetails(page);
+      await page.getByRole("button", { name: "Edit" }).click();
+      if (picked === undefined) {
+        await page.getByRole("combobox", { name: "Medium" }).selectOption("Netflix");
+      } else {
+        await roomType(page).selectOption(picked);
+      }
+      await page.getByRole("button", { name: "Save" }).click();
+
+      await expect.poll(() => server.updates.length).toBe(1);
+      expect(server.updates[0]?.roomType).toBeUndefined();
+    });
+  }
+
+  test("the add dialog has no accessibility violations", async ({ page }) => {
+    await connect(page, []);
+    const dialog = await openWizardDetails(page);
+    await dialog.getByRole("button", { name: "Add room type" }).click();
+    await expect(page.getByRole("dialog", { name: "Add a new room type" })).toBeVisible();
+
+    const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    expect(results.violations).toEqual([]);
+  });
+});

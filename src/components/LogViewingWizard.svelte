@@ -161,6 +161,7 @@ let endTime = $state("");
 let medium = $state("Cinema");
 let venue = $state("");
 let roomType = $state("");
+let addedRoomTypes = $state<string[]>([]);
 
 const selectedVenueEntry = $derived(venue ? findVenueEntry(venue, picklists.venues) : undefined);
 
@@ -291,6 +292,10 @@ function resetWizard() {
 	endTime = "";
 	medium = "Cinema";
 	roomType = "";
+	addedRoomTypes = [];
+	// This dialog outlives page navigations, so read the history again: another
+	// form may have saved since. It comes from the local cache.
+	cachedViewingsForBackfill = undefined;
 	venue = "";
 	formError = "";
 	skippedNotice = "";
@@ -690,7 +695,7 @@ document.addEventListener("astro:after-swap", () => {
           <p class={STATUS_TEXT}>Using {venue}'s known location.</p>
         {/if}
         {#if roomTypeFieldShown(medium)}
-          <RoomTypePicker idPrefix="wizard" inUse={roomTypesInUse} bind:value={roomType} />
+          <RoomTypePicker idPrefix="wizard" inUse={roomTypesInUse} bind:value={roomType} bind:added={addedRoomTypes} />
         {/if}
         <div class="flex gap-2">
           <button type="button" class={BUTTON_SECONDARY} onclick={goBack}>Back</button>

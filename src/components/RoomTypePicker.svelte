@@ -12,12 +12,14 @@ interface Props {
 	inUse: (string | undefined)[];
 	// The stored spelling, "" for none.
 	value: string;
+	// Types added in the open form. The form holds them, because this field is
+	// unmounted while another medium is selected.
+	added: string[];
 }
 
 // biome-ignore lint/correctness/noUnusedVariables: idPrefix is read in the template below, which Biome does not parse for .svelte files
-let { idPrefix, inUse, value = $bindable() }: Props = $props();
+let { idPrefix, inUse, value = $bindable(), added = $bindable() }: Props = $props();
 
-let added = $state<string[]>([]);
 const options = $derived(roomTypeOptions([...inUse, ...added, value]));
 // The option that stands for the stored value. Only choosing another changes
 // it, so saving other fields keeps its spelling (#1136).
