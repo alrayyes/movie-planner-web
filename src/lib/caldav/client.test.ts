@@ -24,6 +24,7 @@ import {
 } from "./ical";
 import { addMedium } from "./picklist-changes";
 import type { CaldavConfig, NewViewing, Picklists } from "./types";
+import { IndexedDbViewingsCacheStore } from "./viewings-cache";
 
 const CONFIG: CaldavConfig = {
   baseUrl: "https://caldav.example.com/calendars/me/movies/",
@@ -378,6 +379,19 @@ describe("deleteViewing", () => {
       async () => new Response("", { status: 404 }),
     ) as unknown as typeof fetch;
     await expect(deleteViewing(CONFIG, "already-gone")).resolves.toBeUndefined();
+  });
+
+  // The row may sit under another file name, which no change list would report.
+  test("drops the sync token on a 404, so the next read is full", async () => {
+    const forget = spyOn(IndexedDbViewingsCacheStore.prototype, "forgetSync").mockResolvedValue();
+    globalThis.fetch = mock(
+      async () => new Response("", { status: 404 }),
+    ) as unknown as typeof fetch;
+
+    await deleteViewing(CONFIG, "already-gone");
+
+    expect(forget).toHaveBeenCalledTimes(1);
+    forget.mockRestore();
   });
 
   // #840: a caller that already has the title (the purge, from its listing)
