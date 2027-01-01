@@ -190,6 +190,21 @@ function blockLines(lines: string[], begin: string, end: string): string[] | und
   return lines.slice(start + 1, stop);
 }
 
+// A block's own lines apart from the blocks inside it, such as an alarm, whose
+// names mean something else there.
+function splitNested(block: string[]): { own: string[]; nested: string[] } {
+  // Stryker disable next-line ArrayDeclaration: a stray line has no colon, so nothing reads it.
+  const own: string[] = [];
+  const nested: string[] = [];
+  let depth = 0;
+  for (const line of block) {
+    if (line.startsWith("BEGIN:")) depth++;
+    (depth > 0 ? nested : own).push(line);
+    if (line.startsWith("END:")) depth--;
+  }
+  return { own, nested };
+}
+
 // What a content line is called: the text before its ;PARAM or its colon,
 // upper-cased.
 function propertyName(line: string, colon: number): string {
@@ -249,15 +264,16 @@ const KNOWN_PROPERTIES = new Set([
 export function extractUnknownProperties(raw: string): string[] {
   const block = blockLines(unfoldLines(raw), "BEGIN:VEVENT", "END:VEVENT");
   if (!block) return [];
+  const { own, nested } = splitNested(block);
   const result: string[] = [];
-  for (const line of block) {
+  for (const line of own) {
     const colon = line.indexOf(":");
     if (colon === -1) continue;
     const name = propertyName(line, colon);
     if (!name || KNOWN_PROPERTIES.has(name)) continue;
     result.push(line);
   }
-  return result;
+  return [...result, ...nested];
 }
 
 export function serializeViewingToVEvent(
@@ -299,7 +315,7 @@ function parseProperties(
   const block = blockLines(logicalLines, beginMarker, endMarker);
   if (!block) throw new Error(`no ${beginMarker}/${endMarker} block found`);
   const properties: ParsedProperties = {};
-  for (const line of block) {
+  for (const line of splitNested(block).own) {
     const colon = line.indexOf(":");
     if (colon === -1) continue;
     // Any ;PARAM=value parameters before the colon are dropped — not used here.
