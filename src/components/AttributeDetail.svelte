@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { ATTRIBUTES, type AttributeKind, attributeValues } from "../lib/attribute/attributes";
 import type { CaldavConfig, LoggedViewing } from "../lib/caldav/types";
 import { listAllViewings } from "../lib/caldav/viewings-source";
@@ -44,7 +45,8 @@ interface Props {
 	kind: AttributeKind;
 }
 const { kind }: Props = $props();
-const config = ATTRIBUTES[kind];
+// Read once on purpose: each page mounts one island with a fixed kind.
+const config = ATTRIBUTES[untrack(() => kind)];
 
 // The value itself comes from this attribute's own query string param —
 // the same raw value a chip link (ChipList.svelte's attributeHref) and
@@ -207,7 +209,7 @@ reloadOnViewingSaved(() => void load());
         </thead>
         <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
           {#each currentPageItems as viewing (viewing.uid)}
-            {@const blockedTimeBar = computeBlockedTimeBar(viewing.start, viewing.end)}
+            {const blockedTimeBar = $derived(computeBlockedTimeBar(viewing.start, viewing.end))}
             <tr class={TR_BODY}>
               <td class={TD}>
                 {#if viewing.posterUrl}

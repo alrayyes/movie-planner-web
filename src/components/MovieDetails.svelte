@@ -92,7 +92,7 @@ import VenuePicker from "./VenuePicker.svelte";
 // <select> (populated from the picklist's own known entries) rather
 // than a free-text field needs its own markup, rendered separately via
 // MediumPicker/VenuePicker below.
-const EDITABLE_FIELDS: { key: keyof NewViewing; label: string; type: string }[] = [
+const EDITABLE_FIELDS: { key: "title" | "start" | "end"; label: string; type: string }[] = [
 	{ key: "title", label: "Title", type: "text" },
 	{ key: "start", label: "Start", type: "datetime-local" },
 	{ key: "end", label: "End", type: "datetime-local" },
@@ -650,7 +650,7 @@ reloadOnBfcacheRestore(() => void load());
         class={BUTTON_SECONDARY}
         disabled={sharing}
         aria-busy={sharing}
-        onclick={() => handleShare(viewing)}
+        onclick={() => handleShare(viewing!)}
       >
         Share
       </button>
@@ -722,7 +722,7 @@ reloadOnBfcacheRestore(() => void load());
           </div>
         </div>
         <div class="flex gap-2">
-          <button type="button" class={BUTTON_PRIMARY} onclick={() => handleSave(viewing)}>
+          <button type="button" class={BUTTON_PRIMARY} onclick={() => handleSave(viewing!)}>
             Save
           </button>
           <button type="button" class={BUTTON_SECONDARY} onclick={() => (editing = false)}>
@@ -736,7 +736,7 @@ reloadOnBfcacheRestore(() => void load());
       Letterboxd normally look like a confirmed match, and without a
       gap indicator there's no way to tell that one from a constructed
       search guessing off the title alone. -->
-      {@const links = [
+      {const links = $derived([
         viewing.imdbId
           ? { label: 'IMDb', href: imdbUrl(viewing.imdbId), icon: IconImdb }
           : { label: 'IMDb not linked', href: undefined, icon: null },
@@ -746,36 +746,36 @@ reloadOnBfcacheRestore(() => void load());
           href: letterboxdHref(viewing),
           icon: IconLetterboxd,
         },
-      ]}
+      ])}
       <!-- #163: each rating source as its own small badge rather than
       one comma-joined string — lets a visitor scan for the source they
       trust instead of parsing a run-on sentence. -->
-      {@const ratings = [
+      {const ratings = $derived([
         viewing.ratingImdb && `IMDb ${viewing.ratingImdb}`,
         viewing.ratingRottenTomatoes && `RT ${viewing.ratingRottenTomatoes}`,
         viewing.ratingMetacritic && `Metacritic ${viewing.ratingMetacritic}`,
         viewing.letterboxdRating && `Letterboxd ${viewing.letterboxdRating}`,
-      ].filter(Boolean)}
+      ].filter(Boolean))}
       <!-- #163: actors and genre as individually clickable chips, each
       linking to the overview filtered to that exact value — matches
       the venue-link-to-overview pattern (#131), split first so a click
       matches one value exactly rather than the whole comma-joined
       string. -->
-      {@const directorChips = splitMultiValue(viewing.director)}
-      {@const actorChips = splitMultiValue(viewing.actors)}
-      {@const genreChips = splitMultiValue(viewing.genre)}
+      {const directorChips = $derived(splitMultiValue(viewing.director))}
+      {const actorChips = $derived(splitMultiValue(viewing.actors))}
+      {const genreChips = $derived(splitMultiValue(viewing.genre))}
       <!-- #450: movie country/language get the same split-first treatment
       director/actors/genre already had — "United Kingdom, France" used to
       link as one whole unsplit string instead of two individually
       clickable values. -->
-      {@const movieCountryChips = splitMultiValue(viewing.movieCountry)}
-      {@const movieLanguageChips = splitMultiValue(viewing.movieLanguage)}
+      {const movieCountryChips = $derived(splitMultiValue(viewing.movieCountry))}
+      {const movieLanguageChips = $derived(splitMultiValue(viewing.movieLanguage))}
       <!-- #400: TMDb-derived collection/certification/budget/popularity
       join the existing scalar fields array — same tier as Runtime/
       Metascore/Box Office/Production, no bespoke UI. Keywords stays
       separate (keywordChips below) since it renders as chips, not a
       plain value. -->
-      {@const fields = [
+      {const fields = $derived([
         ['Runtime', viewing.runtime],
         ['Metascore', viewing.metascore],
         ['IMDb Votes', viewing.imdbVotes],
@@ -787,26 +787,23 @@ reloadOnBfcacheRestore(() => void load());
         ['Certification', viewing.certification],
         ['Budget', viewing.budget],
         ['Popularity', viewing.popularity],
-      ]}
+      ])}
       <!-- #400/#535: comma-split for readability, same helper director/
       actors/genre use for their chips — and, since #535, rendered as
       the same clickable ChipList as those, each linking to its own
       dedicated Keyword page. -->
-      {@const keywordChips = splitMultiValue(viewing.keywords)}
-      {@const blockedTimeBar = computeBlockedTimeBar(viewing.start, viewing.end)}
-      <!-- #414: whether each grouped section below has anything to show
-      — {@const} has to sit at this top level (immediate child of the
-      {:else} branch, same as fields/directorChips/etc. above) rather
-      than nested inside the wrapper div below, or Svelte rejects it.
+      {const keywordChips = $derived(splitMultiValue(viewing.keywords))}
+      {const blockedTimeBar = $derived(computeBlockedTimeBar(viewing.start, viewing.end))}
+      <!-- #414: whether each grouped section below has anything to show.
       #602: always true now — Medium (mediumDisplay's own always-truthy
       blank-means-Cinema fallback, #600) guarantees this section always
       has at least one row, unlike before when every field checked here
       (Medium included, back when it still lived in the fields array
       above) could all be simultaneously absent. -->
-      {@const hasDetailsFields = true}
-      {@const hasCastCrew =
-        directorChips.length > 0 || actorChips.length > 0 || genreChips.length > 0}
-      {@const hasExtras = viewing.synopsis || viewing.website || viewing.notes}
+      {const hasDetailsFields = true}
+      {const hasCastCrew =
+        $derived(directorChips.length > 0 || actorChips.length > 0 || genreChips.length > 0)}
+      {const hasExtras = $derived(viewing.synopsis || viewing.website || viewing.notes)}
       <div class="mt-4 flex flex-col gap-4 sm:flex-row sm:gap-6">
         {#if viewing.posterUrl}
           <!-- #76: a fixed width + max-w-none, not h-64 w-auto — same fix
@@ -834,7 +831,7 @@ reloadOnBfcacheRestore(() => void load());
             showing as plain text rather than a logo with no link. -->
             {#each links as link (link.label)}
               {#if link.href}
-                {@const Icon = link.icon}
+                {const Icon = $derived(link.icon)}
                 <a
                   href={link.href}
                   target="_blank"
@@ -981,7 +978,7 @@ reloadOnBfcacheRestore(() => void load());
                 information. Day of week (releasedDayOfWeek) prepended
                 when the date is parseable; falls back to the raw OMDb
                 string unchanged when it isn't. -->
-                {@const dayOfWeek = releasedDayOfWeek(viewing.released)}
+                {const dayOfWeek = $derived(releasedDayOfWeek(viewing.released))}
                 <dt class={DT}>Released</dt>
                 <dd class={DD}>
                   {dayOfWeek ? `${dayOfWeek} ${viewing.released}` : viewing.released}
@@ -1079,7 +1076,7 @@ reloadOnBfcacheRestore(() => void load());
             available width) — full width of its own, not max-w-xl
             capped, since a video wants the space a label/value pair
             doesn't need. -->
-            {@const embedUrl = youtubeEmbedUrl(viewing.trailerUrl)}
+            {const embedUrl = $derived(youtubeEmbedUrl(viewing.trailerUrl))}
             <h2 class={SECTION_HEADING}>Trailer</h2>
             {#if embedUrl}
               <iframe
@@ -1126,17 +1123,17 @@ reloadOnBfcacheRestore(() => void load());
             </div>
           {/if}
           <div class="flex flex-wrap gap-2">
-            <button type="button" class={BUTTON_SM} onclick={() => startEdit(viewing)}>
+            <button type="button" class={BUTTON_SM} onclick={() => startEdit(viewing!)}>
               Edit
             </button>
-            <button type="button" class={BUTTON_SM} onclick={() => handleExport(viewing)}>
+            <button type="button" class={BUTTON_SM} onclick={() => handleExport(viewing!)}>
               Export
             </button>
             {#if omdbActive}
               <button
                 type="button"
                 class={BUTTON_SM}
-                onclick={() => handleRefresh(viewing)}
+                onclick={() => handleRefresh(viewing!)}
               >
                 Refresh metadata
               </button>
@@ -1144,14 +1141,14 @@ reloadOnBfcacheRestore(() => void load());
               already has any OMDb match), always available — fixing a
               wrong match, or attaching one manually when nothing was
               found automatically. -->
-              <button type="button" class={BUTTON_SM} onclick={() => startOmdbSearch(viewing)}>
+              <button type="button" class={BUTTON_SM} onclick={() => startOmdbSearch(viewing!)}>
                 Search OMDb
               </button>
             {/if}
             <button
               type="button"
               class={`${BUTTON_SM} text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950`}
-              onclick={() => handleDelete(viewing)}
+              onclick={() => handleDelete(viewing!)}
             >
               Delete
             </button>
@@ -1160,7 +1157,7 @@ reloadOnBfcacheRestore(() => void load());
             <form
               class="flex items-end gap-2"
               aria-label="Search OMDb"
-              onsubmit={(event) => submitOmdbSearch(viewing, event)}
+              onsubmit={(event) => submitOmdbSearch(viewing!, event)}
             >
               <label class={FIELD_WRAPPER} for="omdb-search-query">
                 <span class={LABEL}>Search OMDb, or an IMDb ID/URL</span>

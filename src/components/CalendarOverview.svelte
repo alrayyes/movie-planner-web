@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import { syncCaldavActivityLog } from "../lib/activity-log/sync";
 import { deleteViewing, getPicklists, listViewings } from "../lib/caldav/client";
 import type { CaldavConfig, LoggedViewing } from "../lib/caldav/types";
@@ -876,7 +877,8 @@ reloadOnBfcacheRestore(() => {
 	reload({ silent: true });
 	syncActivityLogUntilNavigatedAway();
 });
-getPicklists(config).then((picklists) => {
+// Read once on purpose: credentials-gate.ts mounts this with a fixed config.
+getPicklists(untrack(() => config)).then((picklists) => {
 	mediumPicklist = picklists.media;
 	// #452: this filter field stays free text, matched against the raw
 	// `venue` value on each viewing — only the venue's own name is
@@ -1188,16 +1190,16 @@ getPicklists(config).then((picklists) => {
         </thead>
         <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
           {#each currentPageItems as viewing (viewing.uid)}
-            {@const links = [
+            {const links = $derived([
               viewing.imdbId
                 ? { label: 'IMDb', href: imdbUrl(viewing.imdbId), icon: IconImdb }
                 : null,
               { label: 'RT', href: rottenTomatoesSearchUrl(viewing.title), icon: IconRottenTomatoes },
               { label: 'Letterboxd', href: letterboxdHref(viewing), icon: IconLetterboxd },
-            ].filter((l) => l !== null)}
-            {@const isRefreshing = refreshingUid === viewing.uid}
-            {@const isDeleting = deletingUid === viewing.uid}
-            {@const blockedTimeBar = computeBlockedTimeBar(viewing.start, viewing.end)}
+            ].filter((l) => l !== null))}
+            {const isRefreshing = $derived(refreshingUid === viewing.uid)}
+            {const isDeleting = $derived(deletingUid === viewing.uid)}
+            {const blockedTimeBar = $derived(computeBlockedTimeBar(viewing.start, viewing.end))}
             <tr
               class={`${TR_BODY} ${isRefreshing || isDeleting ? "opacity-50 transition-opacity" : ""}`}
               aria-busy={isRefreshing || isDeleting}
@@ -1270,7 +1272,7 @@ getPicklists(config).then((picklists) => {
                 {#if links.length > 0}
                   <div class="mt-1 flex gap-2">
                     {#each links as link (link.label)}
-                      {@const Icon = link.icon}
+                      {const Icon = $derived(link.icon)}
                       <!-- #193: the brand mark stands in for the label
                       visually, but the link's accessible name stays the
                       plain text (via sr-only, not the icon's own decorative

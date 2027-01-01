@@ -384,7 +384,7 @@ async function handleRefreshAll() {
           </thead>
           <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
             {#each currentPageItems as { viewing, missing } (viewing.uid)}
-              {@const isRefreshing = refreshingUid === viewing.uid}
+              {const isRefreshing = $derived(refreshingUid === viewing.uid)}
               <tr class={`${TR_BODY} ${isRefreshing ? "opacity-50 transition-opacity" : ""}`} aria-busy={isRefreshing}>
                 <td class={TD}>
                   {#if viewing.posterUrl}

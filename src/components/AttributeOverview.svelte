@@ -1,4 +1,5 @@
 <script lang="ts">
+import { untrack } from "svelte";
 import {
 	ATTRIBUTES,
 	type AttributeKind,
@@ -29,7 +30,8 @@ interface Props {
 	kind: AttributeKind;
 }
 const { kind }: Props = $props();
-const config = ATTRIBUTES[kind];
+// Read once on purpose: each page mounts one island with a fixed kind.
+const config = ATTRIBUTES[untrack(() => kind)];
 
 // biome-ignore lint/correctness/noUnusedVariables: used in the template below, which Biome does not parse for .svelte files
 let status = $state("Loading…");
