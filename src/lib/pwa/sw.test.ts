@@ -10,14 +10,22 @@ type FakeRequest = { url: string; method: string; mode: string };
 
 function worker(network: (url: string) => Response | Error) {
   const store = new Map<string, Response>([[`${ORIGIN}/`, new Response("app shell")]]);
+  const names = new Set(["movie-planner-web-v1"]);
+  const opened: string[] = [];
   const key = (request: FakeRequest | string) =>
     typeof request === "string" ? new URL(request, ORIGIN).href : request.url;
   const caches = {
-    open: async () => ({
-      put: async (request: FakeRequest, response: Response) => {
-        store.set(key(request), response);
-      },
-    }),
+    open: async (name: string) => {
+      opened.push(name);
+      names.add(name);
+      return {
+        put: async (request: FakeRequest, response: Response) => {
+          store.set(key(request), response);
+        },
+      };
+    },
+    keys: async () => [...names],
+    delete: async (name: string) => names.delete(name),
     match: async (request: FakeRequest | string) => store.get(key(request))?.clone(),
   };
 
@@ -25,6 +33,7 @@ function worker(network: (url: string) => Response | Error) {
   const handlers = new Map<string, Handler>();
   const self = {
     location: { origin: ORIGIN },
+    clients: { claim: async () => {} },
     addEventListener: (type: string, handler: Handler) => handlers.set(type, handler),
   };
   const fetch = async (request: FakeRequest) => {
@@ -35,10 +44,21 @@ function worker(network: (url: string) => Response | Error) {
   new Function("self", "caches", "fetch", SOURCE)(self, caches, fetch);
 
   return {
-    async get(path: string, mode = "no-cors") {
+    names,
+    opened,
+    async activate() {
+      let done: Promise<unknown> | undefined;
+      handlers.get("activate")?.({
+        waitUntil: (work: Promise<unknown>) => {
+          done = work;
+        },
+      });
+      await done;
+    },
+    async get(path: string, mode = "no-cors", method = "GET") {
       let answer: Promise<Response | undefined> | undefined;
       handlers.get("fetch")?.({
-        request: { url: `${ORIGIN}${path}`, method: "GET", mode },
+        request: { url: new URL(path, ORIGIN).href, method, mode },
         respondWith: (response: Promise<Response | undefined>) => {
           answer = response;
         },
@@ -62,6 +82,31 @@ describe("service worker fetch", () => {
 
     expect(response?.status).toBe(status);
     expect(sw.cached("/missing")).toBe(false);
+  });
+
+  // A page load doesn't follow redirects itself, and Cloudflare redirects
+  // /about to /about/. Without the redirect cached, that link fails offline.
+  test("offline, replays the redirect a navigation was given", async () => {
+    const redirect = { ok: false, type: "opaqueredirect", clone: () => redirect };
+    const answers = [redirect as unknown as Response, offline()];
+    const sw = worker(() => answers.shift() ?? offline());
+
+    await sw.get("/about", "navigate");
+    const response = await sw.get("/about", "navigate");
+
+    expect(response?.type).toBe("opaqueredirect");
+  });
+
+  test.each([
+    ["another origin", "https://caldav.test/calendar/", "GET"],
+    ["a POST", "/anything", "POST"],
+  ])("leaves %s alone", async (_, url, method) => {
+    const sw = worker(() => new Response("private"));
+
+    const response = await sw.get(url, "no-cors", method);
+
+    expect(response).toBeUndefined();
+    expect(sw.opened).toEqual([]);
   });
 
   test("offline, serves the last good answer rather than a later error", async () => {
@@ -89,5 +134,18 @@ describe("service worker fetch", () => {
     const response = await sw.get("/calendar", "navigate");
 
     expect(await response?.text()).toBe("app shell");
+  });
+});
+
+describe("service worker cache name", () => {
+  // src/lib/cache/purge.ts clears caches by this prefix.
+  test("keeps the prefix purging looks for, and activating drops v1", async () => {
+    const sw = worker(() => new Response("page"));
+
+    await sw.get("/page");
+    await sw.activate();
+
+    expect(sw.opened[0]).toStartWith("movie-planner-web-");
+    expect([...sw.names]).toEqual([sw.opened[0]]);
   });
 });

@@ -32,7 +32,9 @@ self.addEventListener("fetch", (event) => {
     fetch(request)
       .then((response) => {
         // An error isn't worth remembering, and it would replace a good copy.
-        if (response.ok) {
+        // A page load gets its redirect opaque (status 0); offline links
+        // without a trailing slash need it.
+        if (response.ok || response.type === "opaqueredirect") {
           const responseCopy = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(request, responseCopy));
         }
