@@ -222,6 +222,16 @@ export function attributeValues(viewing: LoggedViewing, kind: AttributeKind): st
   return splitMultiValue(config.field ? viewing[config.field] : undefined);
 }
 
+// The spelling one value is shown by, given the whole history.
+export function attributeSpelling(
+  viewings: LoggedViewing[],
+  kind: AttributeKind,
+  value: string,
+): string {
+  const values = viewings.flatMap((viewing) => attributeValues(viewing, kind));
+  return ATTRIBUTES[kind].spelling?.(values)(value) ?? value;
+}
+
 // Each value with its number of viewings, most viewed first, then by name.
 export function countAttributeValues(
   viewings: LoggedViewing[],

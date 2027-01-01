@@ -4,6 +4,7 @@ import {
   ATTRIBUTE_KINDS,
   ATTRIBUTES,
   attributeHref,
+  attributeSpelling,
   attributeValues,
   countAttributeValues,
 } from "./attributes";
@@ -202,5 +203,19 @@ describe("countAttributeValues", () => {
     const viewings = [viewing({ director: "ann lee" }), viewing({ director: "Ann Lee" })];
 
     expect(countAttributeValues(viewings, "director")).toHaveLength(2);
+  });
+});
+
+describe("attributeSpelling", () => {
+  const viewings = [viewing({ roomType: "laser ultra" }), viewing({ roomType: "Laser Ultra" })];
+
+  test("gives a room type the spelling the list uses", () => {
+    expect(attributeSpelling(viewings, "roomType", "laser ultra")).toBe("Laser Ultra");
+  });
+
+  test("keeps another attribute's value as asked for", () => {
+    expect(attributeSpelling([viewing({ director: "Ann Lee" })], "director", "ann lee")).toBe(
+      "ann lee",
+    );
   });
 });

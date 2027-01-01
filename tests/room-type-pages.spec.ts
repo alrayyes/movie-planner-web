@@ -86,3 +86,17 @@ test("the details page links the room type to its page", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "IMAX" })).toBeVisible();
   await expect(page.locator("tbody tr")).toHaveCount(2);
 });
+
+test("the page and breadcrumb use the list's spelling, however the link spells it", async ({
+  page,
+}) => {
+  await connect(page);
+  await page.goto("/movie?uid=v4");
+  await page.getByRole("link", { name: "laser ultra", exact: true }).click();
+
+  await expect(page.getByRole("heading", { name: "Laser Ultra", exact: true })).toHaveText(
+    "Laser Ultra",
+  );
+  await expect(breadcrumb(page).locator("[aria-current=page]")).toHaveText("Laser Ultra");
+  await expect(page).toHaveTitle("Laser Ultra — Room types — Movie Planner");
+});
