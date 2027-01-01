@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "Pins the Lighthouse that scripts/lighthouse.ts runs. Not installed: its tree carries advisories bun audit fails on.",
+  "devDependencies": {
+    "lighthouse": "13.0.1"
+  }
+}
