@@ -77,7 +77,7 @@ export function filterViewings(
       )
     )
       return false;
-    if (roomTypeFilter && roomTypeKey(v.roomType ?? "") !== roomTypeFilter) return false;
+    if (roomTypeFilter && (!v.roomType || roomTypeKey(v.roomType) !== roomTypeFilter)) return false;
     if (ratedFilter && v.rated?.toLowerCase() !== ratedFilter) return false;
     if (releasedYearFilter || releasedMonthFilter) {
       const released = v.released ? parseReleasedDate(v.released) : null;

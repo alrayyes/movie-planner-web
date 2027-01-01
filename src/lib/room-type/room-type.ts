@@ -29,7 +29,7 @@ export function roomTypeOptions(inUse: (string | undefined)[]): string[] {
 
 // Only the types a viewing carries, for filtering and for one spelling per type.
 export function roomTypesInUse(inUse: (string | undefined)[]): string[] {
-  const keys = new Set(inUse.map((value) => roomTypeKey(value ?? "")));
+  const keys = new Set(inUse.map((value) => value && roomTypeKey(value)));
   return roomTypeOptions(inUse).filter((name) => keys.has(roomTypeKey(name)));
 }
 
