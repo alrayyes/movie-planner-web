@@ -147,5 +147,6 @@ describe("service worker cache name", () => {
 
     expect(sw.opened[0]).toStartWith("movie-planner-web-");
     expect([...sw.names]).toEqual([sw.opened[0]]);
+    expect(sw.names.has("movie-planner-web-v1")).toBe(false);
   });
 });
