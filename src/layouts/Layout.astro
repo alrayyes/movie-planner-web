@@ -119,9 +119,11 @@ const { title, wide = false } = Astro.props;
     </div>
     <script>
       import "../components/site-breadcrumb";
+      import { watchPageFailures } from "../components/watch-page-failures";
       import { registerServiceWorker } from "../lib/pwa/register-service-worker";
       import { registerWebMcpTools } from "../lib/webmcp/register-tools";
 
+      watchPageFailures();
       registerServiceWorker();
       registerWebMcpTools();
     </script>
