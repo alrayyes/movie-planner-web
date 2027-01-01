@@ -273,6 +273,7 @@ test.describe("docs", () => {
 
   // #1086: Starlight pins its mobile table of contents under a header bar of
   // its own height, and this header isn't pinned.
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
   test.describe("mobile table of contents", () => {
     async function boxOf(page: Page, selector: string) {
       const box = await page.locator(selector).boundingBox();
@@ -306,6 +307,7 @@ test.describe("docs", () => {
     // The wide layout lists the sections down the right instead of in the bar.
     const RIGHT = ".right-sidebar starlight-toc";
 
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
     async function expectPicksNamed(page: Page, width: number, path: string) {
       const wide = width >= 1152;
       const current = wide ? `${RIGHT} a[aria-current="true"]` : CURRENT;

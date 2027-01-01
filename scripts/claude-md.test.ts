@@ -20,6 +20,7 @@ describe("CLAUDE.md", () => {
     expect(opening.every((l) => l.startsWith("- ") || l.startsWith("  "))).toBe(true);
   });
 
+  // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
   test("no single bullet runs past nine lines", () => {
     // A bullet is a line starting with "- " (nested or not) plus its continuation.
     let longest = 0;

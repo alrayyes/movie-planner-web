@@ -130,6 +130,7 @@ export interface ImportUpdateEntry {
 // actually specifies and that genuinely differs — a field the row
 // leaves unset is left alone, never treated as "clear this", and a row
 // with no real differences produces no entry (and so no request) at all.
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 export function planUpdates(rows: ParsedRow[], existing: LoggedViewing[]): ImportUpdateEntry[] {
   const byUid = existingByUid(existing);
   const updates: ImportUpdateEntry[] = [];

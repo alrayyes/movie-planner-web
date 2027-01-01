@@ -168,6 +168,12 @@ them). [`docs/calendar-schema.md`](docs/calendar-schema.md) lists every
 iCalendar property this app reads and writes, and how it differs from
 what the command-line tool writes.
 
+Lint also fails on a function over cognitive complexity 15, a thrown
+non-error, a skipped test and an export from a test file. The functions that
+were already over the limit carry a `biome-ignore` comment, counted in
+`scripts/lint-config.test.ts`. That count only goes down: split a function, then
+delete its comment and lower the number.
+
 Biome only lints a `.astro` file's frontmatter script, not the template below
 it — a frontmatter import or prop used only in the template reads as unused
 unless that line carries a `// biome-ignore` comment (see any page under

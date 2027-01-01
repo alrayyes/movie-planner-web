@@ -567,6 +567,7 @@ let reloadController: AbortController | undefined;
 let autoFrom = "";
 let autoTo = "";
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 async function reload(options: { silent?: boolean; keepRange?: boolean } = {}) {
 	reloadController?.abort();
 	const controller = new AbortController();

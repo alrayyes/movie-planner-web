@@ -32,6 +32,7 @@ export interface ProposeDeps {
 // Stryker disable next-line all: a real timer, injected away in every test.
 const defaultSleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 export async function proposeMaps(
   viewings: readonly LoggedViewing[],
   { search = searchAddress, sleep = defaultSleep, onProgress }: ProposeDeps = {},

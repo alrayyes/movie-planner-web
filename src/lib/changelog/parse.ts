@@ -52,6 +52,7 @@ export interface ChangelogRelease {
   entries: ChangelogEntry[];
 }
 
+// biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
 export function parseChangelog(markdown: string): ChangelogRelease[] {
   const releases: ChangelogRelease[] = [];
   let current: ChangelogRelease | null = null;

@@ -45,6 +45,7 @@ export function registerImportViewingsTool(): void {
       required: ["format", "data"],
     },
     consequentialHint: true,
+    // biome-ignore lint/complexity/noExcessiveCognitiveComplexity: over the limit before it was enforced (#1145)
     async execute(input): Promise<WebMcpToolResult> {
       const credentials = await loadEnabledCredentials();
       if (!credentials) return WEBMCP_DISABLED_RESULT;
