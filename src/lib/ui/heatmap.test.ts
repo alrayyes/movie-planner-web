@@ -178,7 +178,18 @@ describe("buildYearGrids", () => {
 
     expect(grid?.monthLabels.slice(0, 2)).toEqual([
       { weekIndex: 0, monthKey: "2026-05", label: "May" },
-      { weekIndex: 1, monthKey: "2026-04", label: "Apr" },
+      { weekIndex: 2, monthKey: "2026-04", label: "Apr" },
+    ]);
+  });
+
+  // #1137: a month label is wider than a column, so two can't be neighbours.
+  test("a month one column wide keeps its label clear of the next one", () => {
+    const [grid] = buildYearGrids(new Map([["2026-01-01", 1]]), new Date(2026, 2, 2));
+
+    expect(grid?.monthLabels.map((m) => [m.label, m.weekIndex])).toEqual([
+      ["Mar", 0],
+      ["Feb", 2],
+      ["Jan", 5],
     ]);
   });
 });

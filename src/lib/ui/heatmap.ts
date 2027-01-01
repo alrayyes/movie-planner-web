@@ -118,13 +118,23 @@ function buildYearGrid(year: string, counts: Map<string, number>, today: Date): 
 // A column belongs to the month of its last day in the year, so a week shared
 // by two months goes to the newer one. Each month is labelled on its leftmost
 // column, which with newest-first columns is the first one that belongs to it.
+// A label is wider than a column, so an older one moves right when the month
+// before it is only one column wide.
+const MIN_COLUMNS_BETWEEN_LABELS = 2;
+
 function monthLabelsFor(weeks: HeatmapWeek[]): HeatmapMonthLabel[] {
   const labels = new Map<string, HeatmapMonthLabel>();
   weeks.forEach((week, weekIndex) => {
     for (const day of week.days.filter((cell) => cell !== null).slice(-1)) {
       const monthKey = day.date.slice(0, 7);
       if (!labels.has(monthKey)) {
-        labels.set(monthKey, { weekIndex, monthKey, label: monthShortLabel(monthKey) });
+        const newer = [...labels.values()].at(-1);
+        const clear = newer ? newer.weekIndex + MIN_COLUMNS_BETWEEN_LABELS : 0;
+        labels.set(monthKey, {
+          weekIndex: Math.max(weekIndex, clear),
+          monthKey,
+          label: monthShortLabel(monthKey),
+        });
       }
     }
   });

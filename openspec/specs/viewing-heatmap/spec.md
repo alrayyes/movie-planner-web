@@ -48,6 +48,7 @@ lightest/empty shade, not an error or a gap in the grid.
 - **WHEN** a visitor opens `/calendar` with logged viewings
 - **THEN** the system SHALL place each year's latest week in the leftmost column (the top row on a narrow screen), with month labels reading newest to oldest
 - **AND** a week shared by two months SHALL count towards the newer one when placing labels
+- **AND** month labels SHALL NOT overlap: when the newest month is one column wide, the label before it SHALL move one column right
 
 ### Requirement: A day cell opens a popup listing that day's own viewings
 
