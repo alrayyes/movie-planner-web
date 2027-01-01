@@ -735,7 +735,7 @@ reloadOnBfcacheRestore(() => void load());
             {/if}
           </div>
           {#if roomTypeFieldShown(editValues.medium ?? "", viewing)}
-            <div class="flex flex-col gap-2 sm:col-span-2">
+            <div class="sm:col-span-2">
               <RoomTypePicker
                 idPrefix="details"
                 inUse={roomTypesInUse}

@@ -166,6 +166,17 @@ test.describe("room type of a logged viewing", () => {
     await expect(page.locator("dt:text-is('Room type')")).toHaveCount(0);
   });
 
+  // Only a real layout can tell, so no lower layer catches it.
+  test("keeps the add button against its select, like the other pickers", async ({ page }) => {
+    await connect(page, [dune()]);
+    await openDetails(page);
+    await page.getByRole("button", { name: "Edit" }).click();
+
+    const box = await roomType(page).boundingBox();
+    const add = await page.getByRole("button", { name: "Add room type" }).boundingBox();
+    expect(add?.y).toBeCloseTo((box?.y ?? 0) + (box?.height ?? 0), 0);
+  });
+
   test("keeps the stored spelling when another field is edited", async ({ page }) => {
     const server = await connect(page, [dune({ roomType: "imax" })]);
     await openDetails(page);
