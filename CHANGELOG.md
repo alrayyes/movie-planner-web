@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.36.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.28...movie-planner-web-v1.36.0) (2027-01-01)
+
+
+### Features
+
+* **calendar:** show the newest weeks first ([#1139](https://github.com/alrayyes/movie-planner-web/issues/1139)) ([224d348](https://github.com/alrayyes/movie-planner-web/commit/224d3488ae026c7d794ae6b0621b3f70f59eaafc))
+
 ## [1.35.28](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.27...movie-planner-web-v1.35.28) (2026-12-21)
 
 
