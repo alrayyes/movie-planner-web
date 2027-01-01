@@ -134,11 +134,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.test == 'true'
     runs-on: ubuntu-24.04
-    # #640: bumped again alongside playwright.config.ts's own 1-worker-on-
-    # CI change and globalTimeout bump — two attempts (the `|| retry`
-    # wrapper below) at up to 10 minutes each running fully serial, plus
-    # install/build overhead, needs more headroom than 18 gave at the
-    # 2-worker pace.
+    # #640: 1 worker on CI and two attempts (scripts/e2e-ci.sh reruns a dead
+    # web server) at up to 10 minutes each, plus install and build.
     timeout-minutes: 24
     # Prebuilt image with the Playwright browsers, git and gh in it, so no step
     # downloads Chromium. Its bun is not the pinned one; setup-bun below is (#963).
