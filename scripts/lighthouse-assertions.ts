@@ -1,7 +1,11 @@
 // The Lighthouse 13 insight audits behind #799. Lighthouse CI 0.15 bundles
 // Lighthouse 12, which has none of these IDs, so scripts/lighthouse.ts runs
-// `lighthouse@13.0.1` through bunx, not as a devDependency (its tree carries
-// ten advisories `bun audit` fails on), and checks them here.
+// Lighthouse 13 through bunx, not as a devDependency (its tree carries
+// advisories `bun audit` fails on), and checks them here. The version is pinned
+// in .github/lighthouse/package.json.
+//
+// unused-javascript warns: how much of a bundle a page leaves unused is worth
+// seeing, and no reason to fail a build (#1148).
 //
 // network-dependency-tree-insight stays at warn because it can't reach 1 on a
 // page that has a script. Lighthouse fails it when any critical chain is two
@@ -14,6 +18,7 @@ const ASSERTIONS: Record<string, "warn" | "error"> = {
   "document-latency-insight": "error",
   "render-blocking-insight": "error",
   "network-dependency-tree-insight": "warn",
+  "unused-javascript": "warn",
 };
 
 export type AuditReport = Record<string, { score: number | null } | undefined>;

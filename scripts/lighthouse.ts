@@ -8,6 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type AuditReport, checkAudits } from "./lighthouse-assertions";
 import { indexHtml, slugFor } from "./lighthouse-pages";
+import { lighthouseSpec } from "./lighthouse-pin";
 
 const args = process.argv.slice(2);
 const outFlag = args.indexOf("--out");
@@ -25,7 +26,7 @@ try {
     const run = Bun.spawnSync(
       [
         "bunx",
-        "lighthouse@13.0.1",
+        lighthouseSpec,
         url,
         "--output=json",
         "--output=html",

@@ -62,7 +62,7 @@ bun run lint:prose           # vale
 bun run lint:mechanics       # ltex-cli-plus, every document (the pre-push hook checks only the pushed ones)
 bun run lint:claude          # cclint on CLAUDE.md and .claude/settings*.json
 bun run mutation             # Stryker over all of src/lib: about nine minutes, scores about 50
-bun run lighthouse           # Lighthouse's cache, latency and render-blocking audits against a running `bun run preview`; add `--out <dir>` to keep the reports
+bun run lighthouse           # Lighthouse's cache, latency, render-blocking and unused-JavaScript audits against a running `bun run preview`; add `--out <dir>` to keep the reports
 bun run screenshots          # every page's README picture, light and dark, into docs/screenshots/pages/
 ```
 
