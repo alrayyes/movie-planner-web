@@ -10,6 +10,13 @@ import {
 const BUILT_IN = ["IMAX", "Dolby Cinema", "Dolby Atmos", "4DX", "ScreenX"];
 
 describe("roomTypeOptions", () => {
+  test("trims a stored type and skips a blank one", () => {
+    expect(roomTypeOptions(["   ", "  Laser  ", undefined])).toEqual([
+      ...roomTypeOptions([]),
+      "Laser",
+    ]);
+  });
+
   test("offers the built-in types when no viewing has one", () => {
     expect(roomTypeOptions([undefined, ""])).toEqual(BUILT_IN);
   });
