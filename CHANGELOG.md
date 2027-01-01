@@ -1,5 +1,27 @@
 # Changelog
 
+## [1.38.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.37.0...movie-planner-web-v1.38.0) (2027-01-01)
+
+
+### Features
+
+* send a content security policy ([#1162](https://github.com/alrayyes/movie-planner-web/issues/1162)) ([618cddb](https://github.com/alrayyes/movie-planner-web/commit/618cddba2e00f912ede37ea9261b45f71f28401b))
+* show and filter viewings by room type ([#1158](https://github.com/alrayyes/movie-planner-web/issues/1158)) ([95d74ab](https://github.com/alrayyes/movie-planner-web/commit/95d74abf8ad4afea7087acf03fa39bd36b2b4f21))
+
+
+### Bug Fixes
+
+* escape a carriage return in a field ([#1167](https://github.com/alrayyes/movie-planner-web/issues/1167)) ([49a64b1](https://github.com/alrayyes/movie-planner-web/commit/49a64b15026c25078751d98160caf3b15816bcb6))
+* keep a calendar reminder through an edit ([#1166](https://github.com/alrayyes/movie-planner-web/issues/1166)) ([d37a842](https://github.com/alrayyes/movie-planner-web/commit/d37a84289fc0722d536014680a421bfd3e4dca26))
+* keep add room type against its select ([#1159](https://github.com/alrayyes/movie-planner-web/issues/1159)) ([837d1da](https://github.com/alrayyes/movie-planner-web/commit/837d1dafdec6ebeb2231f60c60aa3f09fd9f30f0))
+* reread a copy made by an older parser ([#1170](https://github.com/alrayyes/movie-planner-web/issues/1170)) ([e1d1f24](https://github.com/alrayyes/movie-planner-web/commit/e1d1f244b1d2ac37c5d299fc8015ae88a125c0fb))
+* surface uncaught errors and lost chunks ([#1160](https://github.com/alrayyes/movie-planner-web/issues/1160)) ([41270aa](https://github.com/alrayyes/movie-planner-web/commit/41270aabc533d5e7da9dd5615fc19710878bef7a))
+
+
+### Performance Improvements
+
+* fetch only what changed from the calendar ([#1161](https://github.com/alrayyes/movie-planner-web/issues/1161)) ([c29e1d0](https://github.com/alrayyes/movie-planner-web/commit/c29e1d09069222332e230681fd6fdd371bac9fcc))
+
 ## [1.37.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.36.0...movie-planner-web-v1.37.0) (2027-01-01)
 
 
