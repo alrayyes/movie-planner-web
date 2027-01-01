@@ -58,6 +58,7 @@ test("each page's path leads to its own route", async () => {
       movieLanguage: "English",
       movieCountry: "United States",
       released: "01 Mar 2024",
+      roomType: "IMAX",
     },
   ];
 

@@ -966,7 +966,14 @@ reloadOnBfcacheRestore(() => void load());
               {/if}
               {#if viewing.roomType}
                 <dt class={DT}>Room type</dt>
-                <dd class={DD}>{roomTypeDisplay(viewing.roomType)}</dd>
+                <dd class={DD}>
+                  <a
+                    href={attributeHref("roomType", roomTypeDisplay(viewing.roomType))}
+                    class="text-indigo-600 hover:underline dark:text-indigo-400"
+                  >
+                    {roomTypeDisplay(viewing.roomType)}
+                  </a>
+                </dd>
               {/if}
               {#if viewing.rated}
                 <!-- #372/#535: the movie's own OMDb-derived Rated field,

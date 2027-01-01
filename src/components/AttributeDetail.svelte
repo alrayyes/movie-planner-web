@@ -1,6 +1,11 @@
 <script lang="ts">
 import { untrack } from "svelte";
-import { ATTRIBUTES, type AttributeKind, attributeValues } from "../lib/attribute/attributes";
+import {
+	ATTRIBUTES,
+	type AttributeKind,
+	attributeSpelling,
+	attributeValues,
+} from "../lib/attribute/attributes";
 import type { CaldavConfig, LoggedViewing } from "../lib/caldav/types";
 import { listAllViewings } from "../lib/caldav/viewings-source";
 import { getCredentialsStore } from "../lib/credentials/store";
@@ -82,6 +87,7 @@ const viewings = $derived.by(() => {
 	return [...matched].sort((a, b) => new Date(b.start).getTime() - new Date(a.start).getTime());
 });
 const total = $derived(viewings.length);
+const label = $derived(attributeSpelling(allViewings, kind, value));
 // #534: the page <title> is set at build time (director.astro/etc's
 // Layout prop, "Movie Planner") — this is the client-side update on top
 // of that default, same pattern CalendarOverview.svelte's own
@@ -95,8 +101,8 @@ const DEFAULT_TITLE = document.title;
 // own.
 $effect(() => {
 	if (value) {
-		window.dispatchEvent(new CustomEvent(ACTIVE_FILTER_LABEL_EVENT, { detail: value }));
-		document.title = `${value} — ${config.plural} — Movie Planner`;
+		window.dispatchEvent(new CustomEvent(ACTIVE_FILTER_LABEL_EVENT, { detail: label }));
+		document.title = `${label} — ${config.plural} — Movie Planner`;
 	} else {
 		document.title = DEFAULT_TITLE;
 	}
@@ -183,7 +189,7 @@ reloadOnViewingSaved(() => void load());
 
 <div class="flex flex-col gap-4">
   <h1 class="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100">
-    {value || config.singular}
+    {label || config.singular}
   </h1>
   <p class={STATUS_TEXT} role="status">{status}</p>
   {#if disconnected}

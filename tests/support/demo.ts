@@ -64,6 +64,7 @@ export const DEMO_VIEWINGS = [
     movieCountry: "United States",
     released: "01 Mar 2024",
     keywords: "desert, sequel",
+    roomType: "IMAX",
   },
   {
     ...PADDINGTON,
