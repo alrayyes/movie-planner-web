@@ -146,6 +146,20 @@ describe("IndexedDbViewingsCacheStore", () => {
     expect((await store.load("ab"))?.viewings.map((v) => v.uid)).toEqual(["1"]);
   });
 
+  test("replaceAll keeps where to continue from, and writes here leave it", async () => {
+    const sync = { token: "t1", hrefs: { one: "/c/one.ics" } };
+    await store.replaceAll("a", [viewing("one")], sync);
+    await store.upsert("a", viewing("two"));
+    await store.remove("a", "two");
+    expect((await store.load("a"))?.sync).toEqual(sync);
+  });
+
+  test("a full read without a token forgets the old one", async () => {
+    await store.replaceAll("a", [], { token: "t1", hrefs: {} });
+    await store.replaceAll("a", []);
+    expect((await store.load("a"))?.sync).toBeUndefined();
+  });
+
   test("upsert does nothing for an account with no full copy", async () => {
     await store.upsert("a", viewing("x"));
     expect(await store.load("a")).toBeNull();

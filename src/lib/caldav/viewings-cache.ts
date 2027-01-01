@@ -1,4 +1,5 @@
 import { done, openDatabase, result } from "../idb/helpers";
+import type { SyncState } from "./sync-changes";
 import type { CaldavConfig, LoggedViewing } from "./types";
 
 // #715: a browser-side copy of the visitor's viewings, so a page can render
@@ -14,6 +15,8 @@ import type { CaldavConfig, LoggedViewing } from "./types";
 export interface CachedViewings {
   viewings: LoggedViewing[];
   fetchedAt: number;
+  // Where the next read continues from, if the server can sync.
+  sync?: SyncState;
 }
 
 export interface ViewingsCacheStore {
@@ -21,7 +24,7 @@ export interface ViewingsCacheStore {
   // cached, empty calendar.
   load(account: string): Promise<CachedViewings | null>;
   // Replaces the account's whole copy, keeping the order the server gave.
-  replaceAll(account: string, viewings: LoggedViewing[]): Promise<void>;
+  replaceAll(account: string, viewings: LoggedViewing[], sync?: SyncState): Promise<void>;
   // No-ops for an account with no full copy yet (see above).
   upsert(account: string, viewing: LoggedViewing): Promise<void>;
   remove(account: string, uid: string): Promise<void>;
@@ -69,7 +72,7 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
     const db = await openViewingsCache();
     try {
       const tx = db.transaction([VIEWINGS_STORE, META_STORE], "readonly");
-      const meta = await result<{ fetchedAt: number } | undefined>(
+      const meta = await result<Pick<CachedViewings, "fetchedAt" | "sync"> | undefined>(
         tx.objectStore(META_STORE).get(account),
       );
       if (!meta) return null;
@@ -77,13 +80,17 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
         tx.objectStore(VIEWINGS_STORE).getAll(accountRange(account)),
       );
       records.sort((a, b) => a.seq - b.seq);
-      return { viewings: records.map((r) => r.viewing), fetchedAt: meta.fetchedAt };
+      return {
+        viewings: records.map((r) => r.viewing),
+        fetchedAt: meta.fetchedAt,
+        sync: meta.sync,
+      };
     } finally {
       db.close();
     }
   }
 
-  async replaceAll(account: string, viewings: LoggedViewing[]): Promise<void> {
+  async replaceAll(account: string, viewings: LoggedViewing[], sync?: SyncState): Promise<void> {
     const db = await openViewingsCache();
     try {
       const tx = db.transaction([VIEWINGS_STORE, META_STORE], "readwrite");
@@ -92,7 +99,7 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
       viewings.forEach((viewing, seq) => {
         store.put({ account, uid: viewing.uid, seq, viewing } satisfies ViewingRecord);
       });
-      tx.objectStore(META_STORE).put({ account, fetchedAt: Date.now() });
+      tx.objectStore(META_STORE).put({ account, fetchedAt: Date.now(), sync });
       await done(tx);
     } finally {
       db.close();

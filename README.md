@@ -176,10 +176,12 @@ deploys.
 
 Pages that need the whole history (most of them) render from a copy of the
 viewings kept in the browser's IndexedDB, then refresh from the CalDAV
-server in the background (`src/lib/caldav/viewings-source.ts`). The copy
-is keyed by a hash of the CalDAV URL and username, never holds the
-password, and is updated by this app's own writes. Export, import's
-duplicate check and the activity log's sync always read from the server.
+server in the background (`src/lib/caldav/viewings-source.ts`). A refresh
+asks only for what changed (`sync-collection`, RFC 6578), and reads the
+whole calendar where the server can't do that. The copy is keyed by a hash
+of the CalDAV URL and username, never holds the password, and is updated by
+this app's own writes. Export and import's duplicate check always read
+everything from the server.
 Settings has a button that clears the copy and the service worker's cache
 (`src/lib/cache/purge.ts`), for a device that shows stale data. A separate
 "Danger zone" button deletes every viewing on the calendar after a typed confirmation

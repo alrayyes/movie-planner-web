@@ -66,7 +66,7 @@ function source(
   epoch: { value: number } = { value: 0 },
 ) {
   return createViewingsSource({
-    fetchAll,
+    fetchAll: async () => ({ viewings: await fetchAll() }),
     store: store as unknown as ViewingsCacheStore,
     accountKey: async () => "account-1",
     writeEpoch: () => epoch.value,
@@ -74,6 +74,31 @@ function source(
 }
 
 const tick = () => new Promise((r) => setTimeout(r, 0));
+
+describe("the copy a read builds on", () => {
+  test("hands the read what is cached, and saves where it got to", async () => {
+    const store = fakeStore([DUNE]);
+    const seen: unknown[] = [];
+    const saved: unknown[] = [];
+    store.replaceAll = async (_account, viewings, sync?: unknown) => {
+      saved.push({ viewings, sync });
+    };
+    const s = createViewingsSource({
+      fetchAll: async (_config, copy) => {
+        seen.push((await copy())?.viewings);
+        return { viewings: [ANORA], sync: { token: "t2", hrefs: {} } };
+      },
+      store: store as unknown as ViewingsCacheStore,
+      accountKey: async () => "account-1",
+      writeEpoch: () => 0,
+    });
+
+    await s.fetchFresh(CONFIG);
+
+    expect(seen).toEqual([[DUNE]]);
+    expect(saved).toEqual([{ viewings: [ANORA], sync: { token: "t2", hrefs: {} } }]);
+  });
+});
 
 describe("listAllViewings", () => {
   test("with nothing cached, waits for the network, saves it and returns it", async () => {
@@ -562,9 +587,9 @@ describe("listAllViewings: edges", () => {
 // Without crypto.subtle there's no account key, and requests are keyed by the
 // server and user instead.
 describe("without an account key", () => {
-  function keyless(fetchAll: (config: CaldavConfig) => Promise<LoggedViewing[]>) {
+  function keyless(fetchAll: () => Promise<LoggedViewing[]>) {
     return createViewingsSource({
-      fetchAll,
+      fetchAll: async () => ({ viewings: await fetchAll() }),
       store: fakeStore(null) as unknown as ViewingsCacheStore,
       accountKey: async () => {
         throw new Error("no crypto.subtle");
@@ -614,7 +639,9 @@ describe("request bookkeeping", () => {
     });
     const slow = { ...CONFIG, username: "slow" };
     const s = createViewingsSource({
-      fetchAll: () => new Promise<LoggedViewing[]>((resolve) => requests.push(resolve)),
+      fetchAll: async () => ({
+        viewings: await new Promise<LoggedViewing[]>((resolve) => requests.push(resolve)),
+      }),
       store: fakeStore(null) as unknown as ViewingsCacheStore,
       accountKey: async (config) => {
         if (config.username === "slow") await gate;

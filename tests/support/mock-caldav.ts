@@ -136,6 +136,12 @@ export function mockCaldavServer(
 
     if (method === "REPORT") {
       const body = request.postData() ?? "";
+      // A server with no sync-collection, so the app reads the whole calendar.
+      // Baikal covers the incremental read (test/integration/).
+      if (body.includes("sync-collection")) {
+        await route.fulfill({ status: 403, body: "" });
+        return;
+      }
       const match = /<C:time-range start="([^"]+)" end="([^"]+)"/.exec(body);
       const range = match
         ? {

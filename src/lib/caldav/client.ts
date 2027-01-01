@@ -16,6 +16,7 @@ import {
 } from "./ical";
 import type { PicklistChange } from "./picklist-changes";
 import { parseRetryAfter } from "./retry";
+import { parseSyncResponse, type SyncChanges } from "./sync-changes";
 import type { CaldavConfig, DateRange, LoggedViewing, NewViewing, Picklists } from "./types";
 import { validateCaldavConfig } from "./validate-config";
 import { cacheViewing, uncacheViewing } from "./viewings-cache";
@@ -98,6 +99,52 @@ export async function listViewings(
   options: { signal?: AbortSignal } = {},
 ): Promise<LoggedViewing[]> {
   return parseViewingsFromMultistatus(await reportViewings(config, range, options));
+}
+
+// A server that answers one of these can't do an incremental read, or no longer
+// knows the token. Anything else is a failure the caller should hear about.
+const NO_SYNC_STATUSES = new Set([400, 403, 404, 405, 409, 412, 415, 501, 507]);
+
+// RFC 6578: what changed since `token`, or everything for an empty one. Null
+// means the server can't say, and the caller reads the whole calendar instead.
+export async function syncChanges(
+  config: CaldavConfig,
+  token: string,
+  options: { signal?: AbortSignal } = {},
+): Promise<SyncChanges | null> {
+  validateCaldavConfig(config);
+
+  const body = `<?xml version="1.0" encoding="utf-8" ?>
+<D:sync-collection xmlns:D="DAV:" xmlns:C="urn:ietf:params:xml:ns:caldav">
+  <D:sync-token>${escapeXml(token)}</D:sync-token>
+  <D:sync-level>1</D:sync-level>
+  <D:prop>
+    <C:calendar-data/>
+  </D:prop>
+</D:sync-collection>`;
+
+  const response = await boundedFetch(
+    config.baseUrl,
+    {
+      method: "REPORT",
+      headers: {
+        Authorization: authHeader(config),
+        Depth: "0",
+        "Content-Type": "application/xml; charset=utf-8",
+      },
+      body,
+      cache: "no-store",
+    },
+    { signal: options.signal },
+  );
+  if (NO_SYNC_STATUSES.has(response.status)) return null;
+  await assertOk(response, "syncing events");
+
+  return parseSyncResponse(await readBoundedText(response));
+}
+
+function escapeXml(value: string): string {
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
 // #859: the same listing, with the address the server gave each event.
