@@ -46,7 +46,7 @@ Every one of these is what a hook or CI runs — see `lefthook.yml` and
 ```sh
 bun run dev
 bun run build
-bun run check                # astro check, type-checks .astro and .ts together
+bun run check                # astro check (.astro, .ts), then svelte-check (.svelte)
 bun run test                 # test:unit then test:e2e
 bun run test:unit            # bun test, against a mocked fetch
 bun run test:e2e             # playwright, against a build served through wrangler,
@@ -161,16 +161,16 @@ them). [`docs/calendar-schema.md`](docs/calendar-schema.md) lists every
 iCalendar property this app reads and writes, and how it differs from
 what the command-line tool writes.
 
-Biome only lints a `.astro` file's frontmatter script, not the template
-below it — a frontmatter import or prop used only in the template reads
-as unused unless that line carries a `// biome-ignore` comment (see any
-page under `src/pages/`, or `src/layouts/Layout.astro`). `public/` is
-scoped off Biome entirely — Prettier (with `prettier-plugin-astro`)
-formats `.astro` files, and `astro check` is what actually type-checks
-them, template included. `tests/smoke.spec.ts` demonstrates the
-Playwright pattern against the built output rather than the dev server —
-see `playwright.config.ts`'s comment for why `wrangler dev` serves it
-instead of `astro preview`.
+Biome only lints a `.astro` file's frontmatter script, not the template below
+it — a frontmatter import or prop used only in the template reads as unused
+unless that line carries a `// biome-ignore` comment (see any page under
+`src/pages/`, or `src/layouts/Layout.astro`). `public/` is scoped off Biome
+entirely — Prettier (with `prettier-plugin-astro`) formats `.astro` files, and
+`astro check` is what actually type-checks them, template included. It skips
+`.svelte` files, so `svelte-check` runs after it and fails on warnings too.
+`tests/smoke.spec.ts` demonstrates the Playwright pattern against the built
+output rather than the dev server — see `playwright.config.ts`'s comment for
+why `wrangler dev` serves it instead of `astro preview`.
 
 CI runs the two jobs that drive a browser (`test` in `ci.yml` and `screenshots`)
 in [`ghcr.io/alrayyes/ci-playwright`](https://github.com/alrayyes/ci-playwright),
