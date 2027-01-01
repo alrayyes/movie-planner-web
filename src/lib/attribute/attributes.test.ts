@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import type { LoggedViewing } from "../caldav/types";
-import { ATTRIBUTE_KINDS, ATTRIBUTES, attributeHref, attributeValues } from "./attributes";
+import {
+  ATTRIBUTE_KINDS,
+  ATTRIBUTES,
+  attributeHref,
+  attributeValues,
+  countAttributeValues,
+} from "./attributes";
 
 function viewing(overrides: Partial<LoggedViewing>): LoggedViewing {
   return {
@@ -109,7 +115,7 @@ describe("ATTRIBUTES", () => {
     }
   });
 
-  test("every listing and detail path is unique across all nine attributes", () => {
+  test("every listing and detail path is unique across all ten attributes", () => {
     const paths = ATTRIBUTE_KINDS.flatMap((kind) => [
       ATTRIBUTES[kind].listingPath,
       ATTRIBUTES[kind].detailPath,
@@ -151,6 +157,50 @@ describe("ATTRIBUTES labels and paths", () => {
       keyword: ["/keywords", "/keyword", "Keywords", "Keyword"],
       releasedYear: ["/released-years", "/released-year", "Released years", "Released year"],
       releasedMonth: ["/released-months", "/released-month", "Released months", "Released month"],
+      roomType: ["/room-types", "/room-type", "Room types", "Room type"],
     });
+  });
+});
+
+describe("room type values", () => {
+  test("is one value, trimmed, even with a comma in the name", () => {
+    expect(attributeValues(viewing({ roomType: " Dome, 360 " }), "roomType")).toEqual([
+      "Dome, 360",
+    ]);
+  });
+
+  test("is no value when the viewing has no room type", () => {
+    expect(attributeValues(viewing({}), "roomType")).toEqual([]);
+    expect(attributeValues(viewing({ roomType: "  " }), "roomType")).toEqual([]);
+  });
+});
+
+describe("countAttributeValues", () => {
+  const counts = (roomTypes: (string | undefined)[]) =>
+    countAttributeValues(
+      roomTypes.map((roomType) => viewing({ roomType })),
+      "roomType",
+    );
+
+  test("orders by count, then name", () => {
+    expect(counts(["Dome 360", "4DX", "IMAX", "IMAX", undefined])).toEqual([
+      { value: "IMAX", count: 2 },
+      { value: "4DX", count: 1 },
+      { value: "Dome 360", count: 1 },
+    ]);
+  });
+
+  test("counts spellings that differ in capitals as one room type", () => {
+    expect(counts(["laser ultra", "Laser Ultra"])).toEqual([{ value: "Laser Ultra", count: 2 }]);
+  });
+
+  test("shows a built-in type by its built-in spelling", () => {
+    expect(counts(["imax"])).toEqual([{ value: "IMAX", count: 1 }]);
+  });
+
+  test("leaves the spellings of other attributes apart", () => {
+    const viewings = [viewing({ director: "ann lee" }), viewing({ director: "Ann Lee" })];
+
+    expect(countAttributeValues(viewings, "director")).toHaveLength(2);
   });
 });

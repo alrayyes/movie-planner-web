@@ -41,3 +41,7 @@ viewing is saved with it.
 The overview shows the room type as a badge under the venue, and "Room type"
 under "More filters" narrows the list to one of the types you've used. Capitals
 don't matter: `imax` and `IMAX` are one type.
+
+The details page links a viewing's room type to its own page, which lists every
+viewing in that type. "Room types" at `/room-types` lists each type once with its
+number of viewings.

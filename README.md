@@ -592,6 +592,32 @@ reading.
     width="640">
 </picture>
 
+### Room types
+
+<!-- biome-ignore format: inline HTML -->
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/room-types-dark.png">
+  <img
+    src="docs/screenshots/pages/room-types-light.png"
+    alt="Room types"
+    width="640">
+</picture>
+
+### Room type
+
+<!-- biome-ignore format: inline HTML -->
+<picture>
+  <source
+    media="(prefers-color-scheme: dark)"
+    srcset="docs/screenshots/pages/room-type-dark.png">
+  <img
+    src="docs/screenshots/pages/room-type-light.png"
+    alt="Room type"
+    width="640">
+</picture>
+
 ### Missing data
 
 <!-- biome-ignore format: inline HTML -->

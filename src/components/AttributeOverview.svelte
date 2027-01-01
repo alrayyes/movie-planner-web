@@ -5,7 +5,7 @@ import {
 	type AttributeKind,
 	// biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 	attributeHref,
-	attributeValues,
+	countAttributeValues,
 } from "../lib/attribute/attributes";
 import type { CaldavConfig, LoggedViewing } from "../lib/caldav/types";
 import { listAllViewings } from "../lib/caldav/viewings-source";
@@ -78,15 +78,7 @@ async function load() {
 		// #715: shown from the cached list at once, recomputed if the
 		// background refresh brings a different one.
 		const apply = (viewings: LoggedViewing[]) => {
-			const counts = new Map<string, number>();
-			for (const viewing of viewings) {
-				for (const value of attributeValues(viewing, kind)) {
-					counts.set(value, (counts.get(value) ?? 0) + 1);
-				}
-			}
-			valueInfos = [...counts.entries()]
-				.map(([value, count]) => ({ value, count }))
-				.sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
+			valueInfos = countAttributeValues(viewings, kind);
 			const label =
 				valueInfos.length === 1 ? config.singular.toLowerCase() : config.plural.toLowerCase();
 			status = `${valueInfos.length} ${label}.`;
