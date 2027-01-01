@@ -19,7 +19,8 @@ function showToast(message: string) {
   // One at a time: a second toast would sit on top of the first.
   document.querySelector("[data-failure-toast]")?.remove();
   toast.dataset.failureToast = "";
-  document.body.append(toast);
+  // Behind a modal dialog it would be inert.
+  (document.querySelector("dialog:modal") ?? document.body).append(toast);
 }
 
 function sessionStore(): Storage | null {
@@ -32,6 +33,10 @@ function sessionStore(): Storage | null {
 }
 
 export function watchPageFailures() {
+  // A soft navigation onto a newer deploy runs that deploy's script as well.
+  const page = window as Window & { watchingFailures?: boolean };
+  if (page.watchingFailures) return;
+  page.watchingFailures = true;
   const failures = createFailureHandler({
     storage: sessionStore(),
     reload: () => window.location.reload(),
@@ -40,6 +45,8 @@ export function watchPageFailures() {
   // https://vite.dev/guide/build#load-error-handling
   // Not prevented: that would resolve the import with undefined.
   window.addEventListener("vite:preloadError", () => failures.chunkFailed());
+  // Astro imports an island's component itself and only raises this.
+  document.addEventListener("astro:hydration-error", () => failures.chunkFailed());
   window.addEventListener("unhandledrejection", (event) => failures.unexpected(event.reason));
   window.addEventListener("error", (event) => {
     // Without an error object it's browser noise, such as a ResizeObserver loop.

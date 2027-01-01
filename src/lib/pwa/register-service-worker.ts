@@ -7,6 +7,8 @@ export function registerServiceWorker(): void {
   if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
 
   window.addEventListener("load", () => {
-    navigator.serviceWorker.register("/sw.js");
+    // Private modes and blocked site data refuse it. The app works without one,
+    // so that mustn't reach the visitor as an unhandled rejection.
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
   });
 }

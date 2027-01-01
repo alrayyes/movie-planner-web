@@ -7,6 +7,8 @@ export const UNEXPECTED_MESSAGE = "Something went wrong. Reload the page if it k
 const RELOADED_AT_KEY = "movie-planner-web-chunk-reload";
 // A second failure this soon after reloading means reloading doesn't help.
 const RELOAD_WINDOW_MS = 60_000;
+// How long the errors that follow a lost chunk are taken to be caused by it.
+const FOLLOW_ON_MS = 5_000;
 
 interface FailureOptions {
   storage: Storage | null;
@@ -32,17 +34,23 @@ export function createFailureHandler({ storage, reload, show, now = Date.now }: 
     }
   }
 
-  let chunkLost = false;
+  let lostAt = Number.NEGATIVE_INFINITY;
+  let reloadingAt = Number.NEGATIVE_INFINITY;
   return {
     chunkFailed() {
-      if (chunkLost) return;
-      chunkLost = true;
-      if (claimReload()) reload();
-      else show(CHUNK_MESSAGE);
+      lostAt = now();
+      // Still unloading: the other failures of this page need no message.
+      if (lostAt - reloadingAt < FOLLOW_ON_MS) return;
+      if (claimReload()) {
+        reloadingAt = lostAt;
+        reload();
+      } else {
+        show(CHUNK_MESSAGE);
+      }
     },
     unexpected(error: unknown) {
       // A failed import rejects and breaks its caller; that's the same failure.
-      if (chunkLost) return;
+      if (now() - lostAt < FOLLOW_ON_MS) return;
       // Leaving a page or superseding a request aborts it on purpose.
       if ((error as { name?: unknown } | null | undefined)?.name === "AbortError") return;
       const key = error instanceof Error ? `${error.name}: ${error.message}` : String(error);

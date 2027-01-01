@@ -29,6 +29,17 @@ test.describe("a chunk a deploy removed", () => {
   // The service worker would answer for the blocked request.
   test.use({ serviceWorkers: "block" });
 
+  // Astro loads an island's component itself, without Vite's wrapper.
+  test("does the same for an island", async ({ page }) => {
+    await page.route(/\/_astro\/VenuesOverview\./, (route) => route.abort());
+    let loads = 0;
+    page.on("load", () => loads++);
+    await page.goto("/venues/");
+
+    await expect(page.getByRole("alert").filter({ hasText: "couldn't load" })).toBeVisible();
+    expect(loads).toBe(2);
+  });
+
   test("reloads once, then says so", async ({ page }) => {
     mockCaldavServer(page, CALDAV_URL, [], { media: [], venues: [] });
     await page.route("**/_astro/CalendarOverview.*.js", (route) => route.abort());
@@ -45,4 +56,20 @@ test.describe("a chunk a deploy removed", () => {
     // The first visit and the one reload.
     expect(loads).toBe(2);
   });
+});
+
+test("shows a thrown error above an open dialog, where it can be dismissed", async ({ page }) => {
+  await page.goto("/about/");
+  await page.evaluate(() => {
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("aria-label", "Open");
+    document.body.append(dialog);
+    dialog.showModal();
+    setTimeout(() => {
+      throw new Error("boom");
+    });
+  });
+
+  await page.getByRole("button", { name: "Dismiss error" }).click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
 });

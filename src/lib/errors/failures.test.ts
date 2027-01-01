@@ -39,7 +39,6 @@ describe("a chunk that fails to load", () => {
     advance(5_000);
     const reloaded = load();
     reloaded.chunkFailed();
-    reloaded.chunkFailed();
     expect(calls).toEqual({ reloads: 1, shown: [CHUNK_MESSAGE] });
   });
 
@@ -66,14 +65,45 @@ describe("a chunk that fails to load", () => {
   });
 });
 
-test("the errors a missing chunk causes don't replace its message", () => {
-  const { calls, load, advance } = setup();
-  load().chunkFailed();
-  advance(5_000);
-  const reloaded = load();
-  reloaded.chunkFailed();
-  reloaded.unexpected(new TypeError("Failed to fetch dynamically imported module"));
-  expect(calls.shown).toEqual([CHUNK_MESSAGE]);
+describe("after a chunk failed", () => {
+  function reloaded() {
+    const context = setup();
+    context.load().chunkFailed();
+    context.advance(10_000);
+    const handler = context.load();
+    handler.chunkFailed();
+    return { ...context, handler };
+  }
+
+  test("the errors it causes don't replace its message", () => {
+    const { calls, handler, advance } = reloaded();
+    advance(4_999);
+    handler.unexpected(new TypeError("Failed to fetch dynamically imported module"));
+    expect(calls.shown).toEqual([CHUNK_MESSAGE]);
+  });
+
+  test("a later, unrelated error is still shown", () => {
+    const { calls, handler, advance } = reloaded();
+    advance(5_000);
+    handler.unexpected(new Error("boom"));
+    expect(calls.shown).toEqual([CHUNK_MESSAGE, UNEXPECTED_MESSAGE]);
+  });
+
+  test("a later chunk failure says so again", () => {
+    const { calls, handler, advance } = reloaded();
+    advance(5_000);
+    handler.chunkFailed();
+    expect(calls.shown).toEqual([CHUNK_MESSAGE, CHUNK_MESSAGE]);
+  });
+
+  test("a reload that never happened is reported", () => {
+    const { calls, load, advance } = setup();
+    const handler = load();
+    handler.chunkFailed();
+    advance(5_000);
+    handler.chunkFailed();
+    expect(calls).toEqual({ reloads: 1, shown: [CHUNK_MESSAGE] });
+  });
 });
 
 test("the messages say what happened", () => {
