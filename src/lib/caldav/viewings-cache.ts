@@ -50,6 +50,9 @@ export async function accountKeyFor(config: Pick<CaldavConfig, "baseUrl" | "user
 
 const DB_NAME = "movie-planner-web-viewings-cache";
 const DB_VERSION = 1;
+// Raise it when parsing an event changes what a viewing holds (ical.ts). A copy
+// from another version is still shown, then read again in full.
+const PARSER_VERSION = 1;
 const VIEWINGS_STORE = "viewings";
 const META_STORE = "meta";
 
@@ -74,13 +77,15 @@ function accountRange(account: string): IDBKeyRange {
 }
 
 export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
+  constructor(private readonly parserVersion = PARSER_VERSION) {}
+
   async load(account: string): Promise<CachedViewings | null> {
     const db = await openViewingsCache();
     try {
       const tx = db.transaction([VIEWINGS_STORE, META_STORE], "readonly");
-      const meta = await result<Pick<CachedViewings, "fetchedAt" | "sync"> | undefined>(
-        tx.objectStore(META_STORE).get(account),
-      );
+      const meta = await result<
+        (Pick<CachedViewings, "fetchedAt" | "sync"> & { parser?: number }) | undefined
+      >(tx.objectStore(META_STORE).get(account));
       if (!meta) return null;
       const records = await result<ViewingRecord[]>(
         tx.objectStore(VIEWINGS_STORE).getAll(accountRange(account)),
@@ -89,7 +94,7 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
       return {
         viewings: records.map((r) => r.viewing),
         fetchedAt: meta.fetchedAt,
-        sync: meta.sync,
+        sync: meta.parser === this.parserVersion ? meta.sync : undefined,
       };
     } finally {
       db.close();
@@ -117,7 +122,12 @@ export class IndexedDbViewingsCacheStore implements ViewingsCacheStore {
       viewings.forEach((viewing, seq) => {
         store.put({ account, uid: viewing.uid, seq, viewing } satisfies ViewingRecord);
       });
-      tx.objectStore(META_STORE).put({ account, fetchedAt: Date.now(), sync });
+      tx.objectStore(META_STORE).put({
+        account,
+        fetchedAt: Date.now(),
+        sync,
+        parser: this.parserVersion,
+      });
       await done(tx);
     } finally {
       db.close();

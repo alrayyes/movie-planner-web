@@ -380,6 +380,20 @@ describe("a change list built on a copy that moved", () => {
     expect(writeEpochFor(account)).toBe(epoch + 1);
   });
 
+  // #1169: a refresh only refetches changed events, so a parser fix needs a full read.
+  test.each([0, 2])("ignores the token of a copy written by parser version %i", async (version) => {
+    await new IndexedDbViewingsCacheStore(version).replaceAll("a", [viewing("1")], sync("t1"));
+    expect(await new IndexedDbViewingsCacheStore(1).load("a")).toMatchObject({
+      viewings: [viewing("1")],
+      sync: undefined,
+    });
+  });
+
+  test("keeps the token of a copy written by the same parser version", async () => {
+    await new IndexedDbViewingsCacheStore(1).replaceAll("a", [viewing("1")], sync("t1"));
+    expect((await new IndexedDbViewingsCacheStore(1).load("a"))?.sync).toEqual(sync("t1"));
+  });
+
   test("forgetting the token keeps the viewings", async () => {
     await store.replaceAll("a", [viewing("1")], sync("t1"));
     await store.forgetSync("a");
