@@ -9,6 +9,7 @@ import svelte from "@astrojs/svelte";
 import codecovAstroPlugin from "@codecov/astro-plugin";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import { securityHeaders } from "./src/integrations/security-headers";
 
 // Fully static — the CalDAV and OMDb clients run in the browser and call
 // the visitor's own servers directly (see design.md's "Decisions": no
@@ -31,6 +32,7 @@ export default defineConfig({
   // every mutation.
   integrations: [
     svelte(),
+    securityHeaders(),
     // #71: content lives one level deeper than Starlight's own default
     // (src/content/docs/docs/, not src/content/docs/) specifically so
     // its pages land under /docs/... instead of taking over the site's

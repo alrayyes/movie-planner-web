@@ -44,6 +44,7 @@ in the decision records under [`docs/adr/`](docs/adr/); contributor setup is in
 - [5. No build-provenance attestation](docs/adr/0005-no-build-provenance-attestation.md)
 - [6. Viewings are cached in the browser and refreshed in the background](docs/adr/0006-viewings-are-cached-in-the-browser.md)
 - [7. The browser's copy is refreshed from what changed](docs/adr/0007-the-copy-is-refreshed-from-what-changed.md)
+- [8. The build hashes its inline scripts for the security policy](docs/adr/0008-the-build-hashes-its-inline-scripts.md)
 
 New decisions get the next number. A decision that changes gets a new record
 that supersedes the old one, and the old one's text stays as it was.
