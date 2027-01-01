@@ -10,9 +10,9 @@
 # releases. The classification is scripts/classify-dependency-bump.ts, which
 # has its own unit tests.
 #
-# pull_request, like dependabot-auto-merge.yml: Dependabot's pull requests come
-# from a branch on this repo, never a fork, and GitHub grants the default
-# GITHUB_TOKEN write access for pull_request events actor'd by dependabot[bot].
+# pull_request, not pull_request_target: Dependabot's pull requests come from a
+# branch on this repo, never a fork, and this job needs no secret beyond the
+# GITHUB_TOKEN, which GitHub grants write access for these events.
 name: dependabot-release-type
 
 on:
