@@ -555,6 +555,40 @@ describe("VJOURNAL sidecar round trip", () => {
 // the time this app didn't yet read them — since folded into
 // X_PROPERTIES by #267) used to vanish the moment this app
 // regenerated a VEVENT it didn't originally write.
+// RFC 5545 §3.6.6: a reminder is a block inside the event with names of its own.
+describe("an event with an alarm", () => {
+  const ALARM = [
+    "BEGIN:VALARM",
+    "ACTION:DISPLAY",
+    "TRIGGER:-PT30M",
+    "DESCRIPTION:Notes: from the alarm",
+    "SUMMARY:alarm",
+    "END:VALARM",
+  ];
+  const raw = [
+    "BEGIN:VCALENDAR",
+    "BEGIN:VEVENT",
+    "UID:u",
+    "DTSTART:20260102T030405Z",
+    "DTEND:20260102T060708Z",
+    ...ALARM,
+    "SUMMARY:Dune",
+    "X-FUTURE:kept",
+    "END:VEVENT",
+    "END:VCALENDAR",
+  ].join("\r\n");
+
+  test("is kept whole through an edit, beside the event's own unknown lines", () => {
+    expect(extractUnknownProperties(raw)).toEqual(["X-FUTURE:kept", ...ALARM]);
+  });
+
+  test("gives the viewing none of its fields", () => {
+    const viewing = parseVEventToViewing(raw);
+    expect(viewing.title).toBe("Dune");
+    expect(viewing.notes).toBeUndefined();
+  });
+});
+
 describe("extractUnknownProperties", () => {
   test("returns raw lines for properties outside this app's own known set", () => {
     const raw = [
