@@ -16,10 +16,12 @@ import {
   getPicklists,
   getViewing,
   listViewings,
+  syncChanges,
   updatePicklists,
   updateViewing,
 } from "../../src/lib/caldav/client";
 import { SIDECAR_UID } from "../../src/lib/caldav/ical";
+import { type FetchedViewings, readIncrementally } from "../../src/lib/caldav/incremental-read";
 import type { CaldavConfig, NewViewing } from "../../src/lib/caldav/types";
 
 const CONFIG: CaldavConfig = {
@@ -155,5 +157,60 @@ describe("CORS, for the browser-side client talking to this server directly", ()
 
     expect(listed.status).toBe(207);
     expect(listed.headers.get("access-control-allow-origin")).toBe("*");
+  });
+});
+
+describe("incremental sync against Baikal", () => {
+  const read = (copy: FetchedViewings | null) =>
+    readIncrementally(copy, {
+      changesSince: (token) => syncChanges(CONFIG, token),
+      readAll: () => {
+        throw new Error("fell back to a full read");
+      },
+    });
+
+  test("follows an add, an edit and a delete made elsewhere", async () => {
+    const first = await read(null);
+    expect(first.sync?.token).toBeString();
+
+    const added = await createViewing(CONFIG, {
+      title: "Sync probe",
+      start: "2026-05-01T19:00:00.000Z",
+      end: "2026-05-01T21:00:00.000Z",
+      medium: "cinema",
+    });
+    const second = await read(first);
+    const probe = (copy: FetchedViewings) => copy.viewings.find((v) => v.uid === added.uid);
+    expect(probe(second)?.title).toBe("Sync probe");
+
+    await updateViewing(CONFIG, added.uid, { ...added, title: "Sync probe, edited" });
+    const third = await read(second);
+    expect(probe(third)?.title).toBe("Sync probe, edited");
+
+    await deleteViewing(CONFIG, added.uid);
+    const fourth = await read(third);
+    expect(probe(fourth)).toBeUndefined();
+    expect(fourth.viewings).toHaveLength(first.viewings.length);
+  });
+
+  test("sends no event data when nothing changed", async () => {
+    const { sync } = await read(null);
+    const delta = await syncChanges(CONFIG, sync?.token ?? "");
+    expect(delta).toEqual({ token: sync?.token ?? "", changed: [], removed: [] });
+  });
+
+  test("refuses a token it never issued", async () => {
+    expect(await syncChanges(CONFIG, "not-a-token")).toBeNull();
+  });
+
+  test("a whole first sync matches the full read, leaving the picklists out", async () => {
+    await updatePicklists(CONFIG, () => ({ media: ["cinema"], venues: [] }));
+    const full = await listViewings(CONFIG, {
+      from: "2000-01-01T00:00:00.000Z",
+      to: "2100-01-01T00:00:00.000Z",
+    });
+    const synced = await read(null);
+    expect(synced.viewings.map((v) => v.uid).sort()).toEqual(full.map((v) => v.uid).sort());
+    await removeSidecar();
   });
 });

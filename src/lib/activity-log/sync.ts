@@ -1,5 +1,5 @@
 import type { CaldavConfig, LoggedViewing } from "../caldav/types";
-import { fetchFreshViewings } from "../caldav/viewings-source";
+import { fetchSyncedViewings } from "../caldav/viewings-source";
 import { diffCaldavSnapshot } from "./snapshot-diff";
 import { type CaldavSnapshotStore, getCaldavSnapshotStore } from "./snapshot-store";
 import { recordActivity } from "./store";
@@ -40,7 +40,7 @@ export async function syncCaldavActivityLog(
 ): Promise<void> {
   const fetchAllViewings =
     // Stryker disable next-line ObjectLiteral: the default wiring needs the real viewings source; the tests inject their own.
-    deps.fetchAllViewings ?? ((c) => fetchFreshViewings(c, { signal: deps.signal }));
+    deps.fetchAllViewings ?? ((c) => fetchSyncedViewings(c, { signal: deps.signal }));
   const store = deps.store ?? getCaldavSnapshotStore();
   const record = deps.record ?? recordActivity;
 

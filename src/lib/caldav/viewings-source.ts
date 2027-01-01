@@ -1,4 +1,5 @@
-import { listViewings } from "./client";
+import { listViewings, syncChanges } from "./client";
+import { type FetchedViewings, readIncrementally } from "./incremental-read";
 import { importCheckRange } from "./range";
 import type { CaldavConfig, LoggedViewing } from "./types";
 import {
@@ -19,7 +20,11 @@ export interface ListAllOptions {
 }
 
 export interface ViewingsSourceDeps {
-  fetchAll: (config: CaldavConfig) => Promise<LoggedViewing[]>;
+  // `copy` is what this browser holds, for a read that only fetches changes.
+  fetchAll: (
+    config: CaldavConfig,
+    copy: () => Promise<FetchedViewings | null>,
+  ) => Promise<FetchedViewings>;
   store: ViewingsCacheStore;
   accountKey: (config: CaldavConfig) => Promise<string>;
   writeEpoch: (account: string) => number;
@@ -69,6 +74,8 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
     // The account's write epoch when the request went out.
     epoch: number;
     settled: boolean;
+    // Whether it ignores the cached copy.
+    full: boolean;
     request: Promise<LoggedViewing[]>;
   }
   // The newest request per account. A call only joins a request that started
@@ -91,25 +98,42 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
     return account ?? `${config.baseUrl}\n${config.username}`;
   }
 
-  function fetchShared(config: CaldavConfig, account: string | null, calledAt: number): Flight {
+  async function cachedCopy(account: string | null) {
+    if (!account) return null;
+    try {
+      return await deps.store.load(account);
+    } catch {
+      // Unreadable cache: treat it as empty.
+      return null;
+    }
+  }
+
+  function fetchShared(
+    config: CaldavConfig,
+    account: string | null,
+    calledAt: number,
+    full = false,
+  ): Flight {
     const key = keyOf(config, account);
     const existing = flights.get(key);
+    const joinable = existing && !existing.settled && (existing.full || !full);
     // Stryker disable next-line EqualityOperator: startedAt and calledAt come from the same counter, so they are never equal.
-    if (existing && !existing.settled && existing.startedAt > calledAt) return existing;
+    if (joinable && existing.startedAt > calledAt) return existing;
 
     const flight = {
       startedAt: ++clock,
       epoch: account ? deps.writeEpoch(account) : 0,
       settled: false,
+      full,
     } as Flight;
     flight.request = deps
-      .fetchAll(config)
-      .then(async (viewings) => {
+      .fetchAll(config, async () => (full ? null : cachedCopy(account)))
+      .then(async ({ viewings, sync, basedOn }) => {
         // An answer a newer request or a local write has overtaken may be
         // older than what's known now, so it doesn't update the cache.
         if (account && flights.get(key) === flight && deps.writeEpoch(account) === flight.epoch) {
           try {
-            await deps.store.replaceAll(account, viewings);
+            await deps.store.replaceAll(account, viewings, sync, basedOn);
           } catch {
             // A cache that can't be written still leaves the page working.
           }
@@ -147,14 +171,7 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
     async listAll(config: CaldavConfig, options: ListAllOptions = {}): Promise<LoggedViewing[]> {
       const calledAt = ++clock;
       const account = await accountOf(config);
-      let cached = null;
-      if (account) {
-        try {
-          cached = await deps.store.load(account);
-        } catch {
-          // Unreadable cache: treat it as empty.
-        }
-      }
+      const cached = await cachedCopy(account);
 
       const key = keyOf(config, account);
       const latest = latestOutcome(key, fetchShared(config, account, calledAt));
@@ -180,10 +197,22 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
       return stale;
     },
 
-    // Always the network, for callers that must see the server's own state
-    // (the activity log diffs against it). Still saves the result, and joins
-    // a request another page started just before or after it.
+    // Always the network, and never built on the cached copy, for what must
+    // not carry its mistakes: export, the import duplicate check and search.
+    // Still saves the result.
     async fetchFresh(
+      config: CaldavConfig,
+      options: { signal?: AbortSignal } = {},
+    ): Promise<LoggedViewing[]> {
+      const calledAt = ++clock;
+      const account = await accountOf(config);
+      return withSignal(fetchShared(config, account, calledAt, true).request, options.signal);
+    },
+
+    // The server's current state by way of its changes, for the activity log,
+    // which syncs on every load. Joins a request another page started just
+    // before or after it.
+    async fetchSynced(
       config: CaldavConfig,
       options: { signal?: AbortSignal } = {},
     ): Promise<LoggedViewing[]> {
@@ -195,10 +224,16 @@ export function createViewingsSource(deps: ViewingsSourceDeps) {
 }
 
 const source = createViewingsSource({
-  fetchAll: (config) => listViewings(config, importCheckRange()),
+  fetchAll: async (config, copy) =>
+    readIncrementally(await copy(), {
+      changesSince: (token) => syncChanges(config, token),
+      readAll: () => listViewings(config, importCheckRange()),
+    }),
   store: {
     load: (account) => getViewingsCacheStore().load(account),
-    replaceAll: (account, viewings) => getViewingsCacheStore().replaceAll(account, viewings),
+    replaceAll: (account, viewings, sync, basedOn) =>
+      getViewingsCacheStore().replaceAll(account, viewings, sync, basedOn),
+    forgetSync: (account) => getViewingsCacheStore().forgetSync(account),
     upsert: (account, viewing) => getViewingsCacheStore().upsert(account, viewing),
     remove: (account, uid) => getViewingsCacheStore().remove(account, uid),
     retainOnly: (account) => getViewingsCacheStore().retainOnly(account),
@@ -209,3 +244,4 @@ const source = createViewingsSource({
 
 export const listAllViewings = source.listAll;
 export const fetchFreshViewings = source.fetchFresh;
+export const fetchSyncedViewings = source.fetchSynced;

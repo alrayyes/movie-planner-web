@@ -526,7 +526,7 @@ export function parseEventResourcesFromMultistatus(xml: string): EventResource[]
   return found;
 }
 
-function decodeXmlEntities(value: string): string {
+export function decodeXmlEntities(value: string): string {
   return value
     .replace(/&lt;/g, "<")
     .replace(/&gt;/g, ">")

@@ -5,6 +5,7 @@ import {
   accountKeyFor,
   cacheViewing,
   clearViewingsCache,
+  forgetSyncFor,
   getViewingsCacheStore,
   IndexedDbViewingsCacheStore,
   retainViewingsCacheFor,
@@ -144,6 +145,20 @@ describe("IndexedDbViewingsCacheStore", () => {
     await store.replaceAll("a", [viewing("2")]);
     expect((await store.load("a"))?.viewings.map((v) => v.uid)).toEqual(["2"]);
     expect((await store.load("ab"))?.viewings.map((v) => v.uid)).toEqual(["1"]);
+  });
+
+  test("replaceAll keeps where to continue from, and writes here leave it", async () => {
+    const sync = { token: "t1", hrefs: { one: "/c/one.ics" } };
+    await store.replaceAll("a", [viewing("one")], sync);
+    await store.upsert("a", viewing("two"));
+    await store.remove("a", "two");
+    expect((await store.load("a"))?.sync).toEqual(sync);
+  });
+
+  test("a full read without a token forgets the old one", async () => {
+    await store.replaceAll("a", [], { token: "t1", hrefs: {} });
+    await store.replaceAll("a", []);
+    expect((await store.load("a"))?.sync).toBeUndefined();
   });
 
   test("upsert does nothing for an account with no full copy", async () => {
@@ -324,5 +339,52 @@ describe("the helpers are best-effort", () => {
     const epoch = writeEpochFor(account);
     await cacheViewing(config, viewing("x"));
     expect(writeEpochFor(account)).toBe(epoch + 1);
+  });
+});
+
+describe("a change list built on a copy that moved", () => {
+  const sync = (token: string) => ({ token, hrefs: {} });
+
+  test("is saved while the copy is still at that token", async () => {
+    await store.replaceAll("a", [viewing("1")], sync("t1"));
+    await store.replaceAll("a", [viewing("2")], sync("t2"), "t1");
+    expect((await store.load("a"))?.sync?.token).toBe("t2");
+  });
+
+  test("isn't written back after the copy was cleared", async () => {
+    await store.replaceAll("a", [viewing("1")], sync("t1"));
+    await clearViewingsCache();
+    await store.replaceAll("a", [viewing("1")], sync("t2"), "t1");
+    expect(await store.load("a")).toBeNull();
+  });
+
+  test("isn't written over a newer token", async () => {
+    await store.replaceAll("a", [viewing("3")], sync("t3"));
+    await store.replaceAll("a", [viewing("2")], sync("t2"), "t1");
+    expect((await store.load("a"))?.viewings).toEqual([viewing("3")]);
+  });
+
+  test("forgetting the token closes its connection, found or not", async () => {
+    await store.replaceAll("a", [viewing("1")], sync("t1"));
+    await store.forgetSync("a");
+    await store.forgetSync("nobody");
+    expect([opened, closed]).toEqual([3, 3]);
+  });
+
+  test("the write path's helper forgets the token and moves the epoch", async () => {
+    const account = await accountKeyFor(config);
+    await store.replaceAll(account, [viewing("1")], sync("t1"));
+    const epoch = writeEpochFor(account);
+    await forgetSyncFor(config);
+    expect((await store.load(account))?.sync).toBeUndefined();
+    expect(writeEpochFor(account)).toBe(epoch + 1);
+  });
+
+  test("forgetting the token keeps the viewings", async () => {
+    await store.replaceAll("a", [viewing("1")], sync("t1"));
+    await store.forgetSync("a");
+    await store.forgetSync("nobody");
+    expect(await store.load("a")).toMatchObject({ viewings: [viewing("1")], sync: undefined });
+    expect(await store.load("nobody")).toBeNull();
   });
 });

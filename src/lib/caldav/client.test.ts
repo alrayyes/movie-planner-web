@@ -8,6 +8,7 @@ import {
   getViewing,
   listViewingResources,
   listViewings,
+  syncChanges,
   updatePicklists,
   updateViewing,
 } from "./client";
@@ -23,6 +24,7 @@ import {
 } from "./ical";
 import { addMedium } from "./picklist-changes";
 import type { CaldavConfig, NewViewing, Picklists } from "./types";
+import { IndexedDbViewingsCacheStore } from "./viewings-cache";
 
 const CONFIG: CaldavConfig = {
   baseUrl: "https://caldav.example.com/calendars/me/movies/",
@@ -45,6 +47,72 @@ beforeEach(() => {
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+});
+
+describe("syncChanges", () => {
+  function answering(status: number, xml = "") {
+    const sent: { url: string; init: RequestInit }[] = [];
+    globalThis.fetch = (async (url: string, init: RequestInit) => {
+      sent.push({ url, init });
+      return new Response(xml || null, { status });
+    }) as unknown as typeof fetch;
+    return sent;
+  }
+
+  test("sends one sync-collection REPORT for the token, uncached", async () => {
+    const sent = answering(207, "<d:multistatus><d:sync-token>t2</d:sync-token></d:multistatus>");
+
+    const delta = await syncChanges(CONFIG, "a<b>&c");
+
+    expect(delta).toEqual({ token: "t2", changed: [], removed: [] });
+    expect(sent).toHaveLength(1);
+    expect(sent[0]?.url).toBe(CONFIG.baseUrl);
+    expect(sent[0]?.init).toMatchObject({
+      method: "REPORT",
+      cache: "no-store",
+      headers: {
+        Authorization: `Basic ${btoa("me:secret")}`,
+        Depth: "0",
+        "Content-Type": "application/xml; charset=utf-8",
+      },
+    });
+    const body = sent[0]?.init.body as string;
+    expect(body).toContain("<D:sync-collection");
+    expect(body).toContain("<D:sync-token>a&lt;b&gt;&amp;c</D:sync-token>");
+    expect(body).toContain("<C:calendar-data/>");
+  });
+
+  test.each([400, 403, 404, 405, 409, 412, 415, 422, 501, 507])(
+    "says it can't when the server answers %i",
+    async (status) => {
+      answering(status);
+      expect(await syncChanges(CONFIG, "t1")).toBeNull();
+    },
+  );
+
+  test.each([401, 429, 500])("reports a %i instead of hiding it", async (status) => {
+    answering(status);
+    await expect(syncChanges(CONFIG, "t1")).rejects.toThrow("syncing events failed");
+  });
+
+  test("refuses an address it wouldn't send a password to", async () => {
+    const sent = answering(207);
+    await expect(syncChanges({ ...CONFIG, baseUrl: "nonsense" }, "")).rejects.toThrow(
+      InvalidCaldavUrlError,
+    );
+    expect(sent).toHaveLength(0);
+  });
+
+  test("stops when the caller gives up", async () => {
+    globalThis.fetch = ((_url: string, init: RequestInit) =>
+      new Promise((_resolve, reject) => {
+        init.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      })) as unknown as typeof fetch;
+    const controller = new AbortController();
+    const pending = syncChanges(CONFIG, "t1", { signal: controller.signal });
+    controller.abort();
+    await expect(pending).rejects.toThrow("aborted");
+  });
 });
 
 describe("listViewings", () => {
@@ -311,6 +379,19 @@ describe("deleteViewing", () => {
       async () => new Response("", { status: 404 }),
     ) as unknown as typeof fetch;
     await expect(deleteViewing(CONFIG, "already-gone")).resolves.toBeUndefined();
+  });
+
+  // The row may sit under another file name, which no change list would report.
+  test("drops the sync token on a 404, so the next read is full", async () => {
+    const forget = spyOn(IndexedDbViewingsCacheStore.prototype, "forgetSync").mockResolvedValue();
+    globalThis.fetch = mock(
+      async () => new Response("", { status: 404 }),
+    ) as unknown as typeof fetch;
+
+    await deleteViewing(CONFIG, "already-gone");
+
+    expect(forget).toHaveBeenCalledTimes(1);
+    forget.mockRestore();
   });
 
   // #840: a caller that already has the title (the purge, from its listing)
