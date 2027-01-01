@@ -38,7 +38,8 @@ the overview's filters, import/export, keyboard shortcuts) is covered at
 `/docs` on your own deployment, or locally via `bun run dev` — this
 README is the developer-facing setup, not the usage guide.
 
-**Status:** credentials, the calendar overview, logging, editing, bulk
+**Status:** credentials, the calendar overview, logging (with an optional
+room type such as IMAX), editing, bulk
 CSV/JSON import and export, and location management (media/venue
 picklists) are all built — see
 [`openspec/changes/archive/2026-09-04-add-movie-planner-web-app/`](openspec/changes/archive/2026-09-04-add-movie-planner-web-app/)

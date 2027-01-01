@@ -24,6 +24,8 @@ import {
 	searchOmdb,
 } from "../lib/omdb/client";
 import { buildOmdbPicker } from "../lib/omdb/picker";
+// biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
+import { roomTypeFieldShown, roomTypeToSave } from "../lib/room-type/room-type";
 import { enrichWithTmdb } from "../lib/tmdb/client";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import {
@@ -40,6 +42,8 @@ import { findVenueEntry } from "../lib/venue/lookup";
 import ErrorToast from "./ErrorToast.svelte";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import MediumPicker from "./MediumPicker.svelte";
+// biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
+import RoomTypePicker from "./RoomTypePicker.svelte";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
 import VenuePicker from "./VenuePicker.svelte";
 
@@ -129,6 +133,8 @@ $effect(() => {
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let missingVenues = $state<MissingVenue[]>([]);
 let cachedViewingsForBackfill: LoggedViewing[] | undefined;
+// biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
+let roomTypesInUse = $state<(string | undefined)[]>([]);
 
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let step = $state<1 | 2>(1);
@@ -154,6 +160,7 @@ let startTime = $state("");
 let endTime = $state("");
 let medium = $state("Cinema");
 let venue = $state("");
+let roomType = $state("");
 
 const selectedVenueEntry = $derived(venue ? findVenueEntry(venue, picklists.venues) : undefined);
 
@@ -239,6 +246,7 @@ async function loadMissingVenues() {
 			return;
 		}
 	}
+	roomTypesInUse = cachedViewingsForBackfill.map((entry) => entry.roomType);
 	missingVenues = venuesMissingFromPicklist(cachedViewingsForBackfill, picklists.venues);
 }
 
@@ -282,6 +290,7 @@ function resetWizard() {
 	startTime = "";
 	endTime = "";
 	medium = "Cinema";
+	roomType = "";
 	venue = "";
 	formError = "";
 	skippedNotice = "";
@@ -459,6 +468,7 @@ async function handleSubmit() {
 				start: toIsoDateTime(date, startTime || undefined),
 				end: toIsoDateTime(date, endTime || startTime || undefined),
 				medium,
+				roomType: roomTypeToSave(roomType, medium),
 				venue: loggedVenue,
 				geo: venueEntry?.geo,
 				city: venueEntry?.city,
@@ -468,6 +478,7 @@ async function handleSubmit() {
 			},
 			selectedOmdbMatch,
 		);
+		cachedViewingsForBackfill?.push(result.viewing);
 		window.dispatchEvent(new Event(VIEWING_SAVED_EVENT));
 		await learnFromViewing(loggedMedium, loggedVenue);
 		if (submitSession !== session) return;
@@ -677,6 +688,9 @@ document.addEventListener("astro:after-swap", () => {
         />
         {#if venue && selectedVenueEntry?.geo}
           <p class={STATUS_TEXT}>Using {venue}'s known location.</p>
+        {/if}
+        {#if roomTypeFieldShown(medium)}
+          <RoomTypePicker idPrefix="wizard" inUse={roomTypesInUse} bind:value={roomType} />
         {/if}
         <div class="flex gap-2">
           <button type="button" class={BUTTON_SECONDARY} onclick={goBack}>Back</button>

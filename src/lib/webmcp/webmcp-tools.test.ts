@@ -279,6 +279,12 @@ describe("edit_viewing", () => {
     expect(body).toContain("X-NOTES:keep me");
   });
 
+  test("keeps the room type, which it can't set", async () => {
+    viewing("u1", { title: "Old", roomType: "Dolby Cinema" });
+    await call("edit_viewing", { uid: "u1", title: "New" });
+    expect(puts[0]?.body).toContain("X-ROOM-TYPE:Dolby Cinema");
+  });
+
   test("an empty string is a supplied value and clears nothing silently", async () => {
     viewing("u1", { venue: "Odeon" });
     await call("edit_viewing", { uid: "u1", venue: "Imax" });

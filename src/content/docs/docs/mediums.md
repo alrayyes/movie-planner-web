@@ -30,3 +30,10 @@ always goes through "Add medium" first, and becomes selectable
 immediately after. The two sources are merged, so a medium you've
 saved but haven't logged anything with yet still shows here with a
 count of zero.
+
+## Room type
+
+A viewing logged as "Cinema" can also record the kind of room, such as IMAX, Dolby
+Cinema, Dolby Atmos, 4DX, ScreenX, or one you add with "Add room type". It's
+optional and separate from the medium. A type you add is offered again once a
+viewing is saved with it.
