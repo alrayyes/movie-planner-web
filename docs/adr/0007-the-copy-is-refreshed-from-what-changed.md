@@ -24,6 +24,7 @@ which also gets a token.
 - A server may name a changed event without sending it. That read is full.
 - A delete the server answers with 404 drops the token, so the next read is
   full.
+- A copy written by another parser version keeps its viewings but not its token.
 
 ## Consequences
 
