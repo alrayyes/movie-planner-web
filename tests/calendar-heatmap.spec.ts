@@ -93,6 +93,42 @@ test.describe("viewing heatmap", () => {
     await expect(page.locator("tbody tr")).toHaveCount(1);
   });
 
+  // #1137: the latest viewings are on the left, or on top on a phone.
+  for (const { screen, width, axis } of [
+    { screen: "a wide screen", width: 1280, axis: "x" as const },
+    { screen: "a phone", width: 375, axis: "y" as const },
+  ]) {
+    test(`puts the latest week first on ${screen}, with no scrolling`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      mockCaldavServer(page, CREDENTIALS["caldav-url"], [
+        {
+          uid: "march-uid",
+          title: "Dune",
+          start: "2026-03-14T12:00:00.000Z",
+          end: "2026-03-14T14:00:00.000Z",
+          medium: "cinema",
+        },
+        {
+          uid: "november-uid",
+          title: "Arrival",
+          start: "2026-11-14T12:00:00.000Z",
+          end: "2026-11-14T14:00:00.000Z",
+          medium: "cinema",
+        },
+      ]);
+      await connect(page);
+      await page.goto("/calendar");
+      await expect(page.getByText("2 logged viewings.")).toBeVisible();
+
+      const november = page.getByRole("button", { name: "2026-11-14: 1 viewing" });
+      const march = page.getByRole("button", { name: "2026-03-14: 1 viewing" });
+      const novemberBox = await november.boundingBox();
+      const marchBox = await march.boundingBox();
+      expect(novemberBox?.[axis]).toBeLessThan(marchBox?.[axis] ?? 0);
+      await expect(page.getByRole("link", { name: "Dec", exact: true })).toBeInViewport();
+    });
+  }
+
   test("marks every day with viewings alike, whatever the count, and apart from an empty day", async ({
     page,
   }) => {
