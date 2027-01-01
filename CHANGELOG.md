@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.39.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.38.0...movie-planner-web-v1.39.0) (2027-01-01)
+
+
+### Features
+
+* add room type pages ([#1173](https://github.com/alrayyes/movie-planner-web/issues/1173)) ([3ed3bd5](https://github.com/alrayyes/movie-planner-web/commit/3ed3bd5e35d6d817cb4d5d80164cc0ca61b1c4ce))
+
+
+### Bug Fixes
+
+* **deps:** bump @fontsource-variable/inter from 5.3.2 to 6.0.0 in the bun-dependencies-major group ([#1176](https://github.com/alrayyes/movie-planner-web/issues/1176)) ([7932aa5](https://github.com/alrayyes/movie-planner-web/commit/7932aa58058872cbc72ae1be59d0b773b17d5a21))
+* **deps:** bump 8 deps and move Starlight patch ([b4cef60](https://github.com/alrayyes/movie-planner-web/commit/b4cef60f9ea97d4f593c4c313a63f1d427b47dee))
+* **deps:** bump 8 deps and move the Starlight patch ([#1179](https://github.com/alrayyes/movie-planner-web/issues/1179)) ([b4cef60](https://github.com/alrayyes/movie-planner-web/commit/b4cef60f9ea97d4f593c4c313a63f1d427b47dee))
+
 ## [1.38.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.37.0...movie-planner-web-v1.38.0) (2027-01-01)
 
 
