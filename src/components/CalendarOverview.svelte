@@ -25,6 +25,8 @@ import {
 } from "../lib/omdb/refresh-actions";
 import { browserStorage, createRefreshAttempts } from "../lib/omdb/refresh-attempts";
 import { parseReleasedDate } from "../lib/omdb/released-date";
+// biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
+import { roomTypeDisplay, roomTypesInUse } from "../lib/room-type/room-type";
 import { ACTIVE_FILTER_LABEL_EVENT, activeFilterLabel } from "../lib/ui/active-filter";
 import { reloadOnBfcacheRestore } from "../lib/ui/bfcache";
 // biome-ignore lint/correctness/noUnusedImports: used in the template below, which Biome does not parse for .svelte files
@@ -137,6 +139,8 @@ const venueOptions = $derived.by(() => {
 	const fromViewings = allViewings.map((v) => v.venue).filter((v): v is string => Boolean(v));
 	return [...new Set([...venuePicklist, ...fromViewings])].sort();
 });
+// biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
+const roomTypes = $derived(roomTypesInUse(allViewings.map((v) => v.roomType)));
 // #498: a venue's city, for the datalist suggestion's trimmed display
 // label only — matching/submission still key on the raw venue value in
 // venueOptions above. Same "whichever viewing happens to carry it"
@@ -253,7 +257,8 @@ type StoredFilterKey =
 	| "movieLanguage"
 	| "rated"
 	| "releasedYear"
-	| "releasedMonth";
+	| "releasedMonth"
+	| "roomType";
 type StoredFilters = Partial<Record<StoredFilterKey, string>> & { open?: boolean };
 
 const ALL_FILTER_KEYS: StoredFilterKey[] = [
@@ -271,6 +276,7 @@ const ALL_FILTER_KEYS: StoredFilterKey[] = [
 	"rated",
 	"releasedYear",
 	"releasedMonth",
+	"roomType",
 ];
 
 // #437: the everyday tier (From, To, Title, Medium, Venue) is always
@@ -288,6 +294,7 @@ const ADVANCED_FILTER_KEYS: StoredFilterKey[] = [
 	"rated",
 	"releasedYear",
 	"releasedMonth",
+	"roomType",
 ];
 
 function readStoredFilters(): StoredFilters {
@@ -365,6 +372,7 @@ let ratedValue = $state(initialFilterValue("rated"));
 // was removed outright: too granular a filter to justify the field).
 let releasedYearValue = $state(initialFilterValue("releasedYear"));
 let releasedMonthValue = $state(initialFilterValue("releasedMonth"));
+let roomTypeValue = $state(initialFilterValue("roomType"));
 
 // #376: a human-readable label for whichever single chip-driven filter
 // (per #374) is active, shared with #375's breadcrumb — see
@@ -382,6 +390,7 @@ const activeFilterLabelValue = $derived(
 		rated: ratedValue,
 		releasedYear: releasedYearValue,
 		releasedMonth: releasedMonthValue,
+		roomType: roomTypeValue,
 	}),
 );
 
@@ -456,6 +465,7 @@ const currentlyDisplayed = $derived.by(() => {
 		rated: ratedValue,
 		releasedYear: releasedYearValue,
 		releasedMonth: releasedMonthValue,
+		roomType: roomTypeValue,
 	});
 	// Re-sorted fresh every time rather than relying on insertion order,
 	// since a filtered subset can change shape after every reload.
@@ -642,6 +652,7 @@ function syncFilterState() {
 		["rated", ratedValue],
 		["releasedYear", releasedYearValue],
 		["releasedMonth", releasedMonthValue],
+		["roomType", roomTypeValue],
 	];
 	for (const [key, value] of entries) {
 		if (value) stored[key] = value;
@@ -702,6 +713,7 @@ function handleClearFilter() {
 	ratedValue = "";
 	releasedYearValue = "";
 	releasedMonthValue = "";
+	roomTypeValue = "";
 	currentPage = 0;
 	syncFilterState();
 	void reload();
@@ -887,6 +899,12 @@ getPicklists(untrack(() => config)).then((picklists) => {
 });
 </script>
 
+{#snippet roomTypeBadge(roomType: string)}
+  <span class="inline-block rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+    {roomTypeDisplay(roomType.trim(), roomTypes)}
+  </span>
+{/snippet}
+
 <div class="flex flex-col gap-4">
   <!-- #437: Filters + "Refresh all metadata" read as one visually
   distinct region (common-region/proximity), separate from the results
@@ -1033,6 +1051,15 @@ getPicklists(untrack(() => config)).then((picklists) => {
                 <option value="">Any</option>
                 {#each cityOptions as city (city)}
                   <option value={city}>{city}</option>
+                {/each}
+              </select>
+            </label>
+            <label class={FIELD_WRAPPER} for="overview-room-type">
+              <span class={LABEL}>Room type</span>
+              <select class={INPUT} id="overview-room-type" bind:value={roomTypeValue}>
+                <option value="">Any</option>
+                {#each roomTypes as roomType (roomType)}
+                  <option value={roomType}>{roomType}</option>
                 {/each}
               </select>
             </label>
@@ -1269,6 +1296,11 @@ getPicklists(untrack(() => config)).then((picklists) => {
                     {venueDisplay(viewing.venue, viewing.city)}
                   </p>
                 {/if}
+                {#if viewing.roomType?.trim()}
+                  <p class="mt-1 sm:hidden">
+                    {@render roomTypeBadge(viewing.roomType)}
+                  </p>
+                {/if}
                 {#if links.length > 0}
                   <div class="mt-1 flex gap-2">
                     {#each links as link (link.label)}
@@ -1333,6 +1365,9 @@ getPicklists(untrack(() => config)).then((picklists) => {
                 re-linked to this same row's own details page, nothing
                 a visitor couldn't already reach via the title link. -->
                 {venueDisplay(viewing.venue, viewing.city)}
+                {#if viewing.roomType?.trim()}
+                  <div class="mt-1">{@render roomTypeBadge(viewing.roomType)}</div>
+                {/if}
               </td>
               <!-- #298: Edit links to the details page's own edit form
               (?edit=1, read there on load) rather than duplicating that

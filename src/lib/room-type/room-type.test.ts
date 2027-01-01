@@ -4,6 +4,7 @@ import {
   roomTypeFieldShown,
   roomTypeKey,
   roomTypeOptions,
+  roomTypesInUse,
   roomTypeToSave,
 } from "./room-type";
 
@@ -99,5 +100,18 @@ describe("editing a viewing that started on another medium with a type", () => {
 
   test("hides the field for one that had no type", () => {
     expect(roomTypeFieldShown("Festival", { medium: "Festival" })).toBe(false);
+  });
+});
+
+describe("roomTypesInUse", () => {
+  test("lists only the types a viewing carries, one per key", () => {
+    expect(roomTypesInUse(["imax", undefined, "laser ultra", " ", "Laser Ultra", "IMAX"])).toEqual([
+      "IMAX",
+      "Laser Ultra",
+    ]);
+  });
+
+  test("lists none when no viewing has one", () => {
+    expect(roomTypesInUse([undefined, ""])).toEqual([]);
   });
 });

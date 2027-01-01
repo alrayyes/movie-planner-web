@@ -11,7 +11,7 @@ watched first by default.
 Filters and the "Refresh all metadata" action sit inside their own
 bordered card, set apart from the results below. Expanding Filters
 shows the everyday fields right away — From, To, Title, Medium, and
-Venue. Everything else — Director, Actor, Genre, City, Movie country,
+Venue. Everything else — Director, Actor, Genre, City, Room type, Movie country,
 Movie language, Rated, Released year, and Released month — sits behind
 a nested "More filters" toggle, so the common case doesn't mean scanning
 past a dozen fields you rarely use. A chip link that carries one of
@@ -22,7 +22,7 @@ hidden.
 From and To date fields default to your own actual first and last logged
 viewing, so they always show what's actually being applied rather than
 looking blank while a narrower default silently filters underneath.
-Medium, City, Movie country, Movie language, Rated, and Released year
+Medium, City, Room type, Movie country, Movie language, Rated, and Released year
 are dropdowns listing only the values actually present in your own
 history (plus an "Any" option) — there's nothing to type that could ever
 match otherwise. Title, Venue, Director, Actor, and Genre stay free text

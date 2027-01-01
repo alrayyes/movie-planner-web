@@ -27,6 +27,12 @@ export function roomTypeOptions(inUse: (string | undefined)[]): string[] {
   return [...byKey.values()];
 }
 
+// Only the types a viewing carries, for filtering and for one spelling per type.
+export function roomTypesInUse(inUse: (string | undefined)[]): string[] {
+  const keys = new Set(inUse.map((value) => roomTypeKey(value ?? "")));
+  return roomTypeOptions(inUse).filter((name) => keys.has(roomTypeKey(name)));
+}
+
 // What the viewing being edited was before the form changed anything.
 interface OriginalViewing {
   medium: string;

@@ -37,3 +37,7 @@ A viewing logged as "Cinema" can also record the kind of room, such as IMAX, Dol
 Cinema, Dolby Atmos, 4DX, ScreenX, or one you add with "Add room type". It's
 optional and separate from the medium. A type you add is offered again once a
 viewing is saved with it.
+
+The overview shows the room type as a badge under the venue, and "Room type"
+under "More filters" narrows the list to one of the types you've used. Capitals
+don't matter: `imax` and `IMAX` are one type.
