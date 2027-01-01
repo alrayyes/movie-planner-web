@@ -86,7 +86,7 @@ jobs:
       # TypeScript's own package no longer exposes astro check's compiler
       # API past 6.x — see package.json's pinned version and the tracking
       # issue linked there before bumping it.
-      - name: astro check
+      - name: astro check and svelte-check
         run: bun run check
       - name: knip
         run: bun run knip

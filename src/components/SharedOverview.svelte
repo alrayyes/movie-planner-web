@@ -23,7 +23,7 @@ import PosterPlaceholder from "./PosterPlaceholder.svelte";
 // a much smaller subset of the overview's own display concerns to
 // reproduce.
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
-let state = $state<SharedState | null>(null);
+let shared = $state<SharedState | null>(null);
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 let error = $state<string | null>(null);
 
@@ -35,7 +35,7 @@ $effect(() => {
 	}
 	decodeSharedState(raw)
 		.then((decoded) => {
-			state = decoded;
+			shared = decoded;
 		})
 		.catch(() => {
 			error = "This link's shared data couldn't be read — it may be corrupted or truncated.";
@@ -53,18 +53,18 @@ function formatSharedAt(iso: string): string {
 
 {#if error}
 	<ErrorToast message={error} onDismiss={() => (error = null)} />
-{:else if !state}
+{:else if !shared}
 	<p class={STATUS_TEXT} role="status">Loading shared viewings…</p>
 {:else}
 	<div
 		class="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100"
 		role="note"
 	>
-		Read-only, frozen as of {formatSharedAt(state.sharedAt)} — not live, and
+		Read-only, frozen as of {formatSharedAt(shared.sharedAt)} — not live, and
 		nothing here can be edited.
 	</div>
 	<p class={STATUS_TEXT} role="status">
-		{state.viewings.length} viewing{state.viewings.length === 1 ? "" : "s"}
+		{shared.viewings.length} viewing{shared.viewings.length === 1 ? "" : "s"}
 	</p>
 	<div class={`mt-4 ${TABLE_WRAP}`}>
 		<table class={TABLE}>
@@ -77,14 +77,14 @@ function formatSharedAt(iso: string): string {
 				</tr>
 			</thead>
 			<tbody class="divide-y divide-slate-200 dark:divide-slate-700">
-				{#each state.viewings as viewing (viewing.uid)}
-					{@const links = [
+				{#each shared.viewings as viewing (viewing.uid)}
+					{const links = $derived([
 						viewing.imdbId
 							? { label: 'IMDb', href: imdbUrl(viewing.imdbId) }
 							: null,
 						{ label: 'RT', href: rottenTomatoesSearchUrl(viewing.title) },
 						{ label: 'Letterboxd', href: letterboxdHref(viewing) },
-					].filter((l) => l !== null)}
+					].filter((l) => l !== null))}
 					<tr class={TR_BODY}>
 						<td class={TD}>
 							{#if viewing.posterUrl}

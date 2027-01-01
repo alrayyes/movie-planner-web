@@ -6,7 +6,7 @@
   "scripts": {
     "astro": "astro",
     "build": "astro build",
-    "check": "astro check",
+    "check": "astro check && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "deploy": "wrangler deploy",
     "dev": "astro dev",
     "format": "biome check --write .",
@@ -80,6 +80,7 @@
     "prettier": "3.10.3",
     "prettier-plugin-astro": "1.1.2",
     "sort-package-json": "4.2.0",
+    "svelte-check": "4.8.2",
     "typescript": "6.0.3",
     "wrangler": "4.176.0"
   },

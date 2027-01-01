@@ -16,7 +16,7 @@
 bun install
 bun run dev
 bun run build
-bun run check                # astro check
+bun run check                # astro check and svelte-check
 bun run test                 # unit tests, then Playwright
 bun run lint                 # biome check .
 ```

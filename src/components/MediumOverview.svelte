@@ -164,7 +164,7 @@ reloadOnViewingSaved(() => void load());
         </thead>
         <tbody class="divide-y divide-slate-200 dark:divide-slate-700">
           {#each currentPageItems as viewing (viewing.uid)}
-            {@const blockedTimeBar = computeBlockedTimeBar(viewing.start, viewing.end)}
+            {const blockedTimeBar = $derived(computeBlockedTimeBar(viewing.start, viewing.end))}
             <tr class={TR_BODY}>
               <td class={TD}>
                 {#if viewing.posterUrl}
