@@ -34,6 +34,13 @@ describe("filterViewings", () => {
     expect(filterViewings(viewings, { venue: "pathé tuschinski" })).toEqual([viewings[0]]);
   });
 
+  test("filters room type whatever the capitals, treating a missing one as unmatched", () => {
+    const viewings = [viewing({ roomType: "imax" }), viewing({ uid: "2" })];
+    expect(filterViewings(viewings, { roomType: " IMAX " })).toEqual([viewings[0]]);
+    expect(filterViewings([viewing({ roomType: " Imax " })], { roomType: "imax" })).toHaveLength(1);
+    expect(filterViewings([viewing({ roomType: "Dolby" })], { roomType: "imax" })).toEqual([]);
+  });
+
   test("filters director/actor/genre against each individually split value", () => {
     const viewings = [
       viewing({ director: "Denis Villeneuve", actors: "Timothée Chalamet, Zendaya" }),

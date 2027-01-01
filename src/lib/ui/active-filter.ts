@@ -16,6 +16,7 @@ export interface ActiveFilterValues {
   rated?: string;
   releasedYear?: string;
   releasedMonth?: string;
+  roomType?: string;
 }
 
 // #437: the venue's own Country filter (previously the one qualifier-
@@ -33,6 +34,7 @@ const FILTER_QUALIFIERS: Record<keyof ActiveFilterValues, string | null> = {
   rated: "rated",
   releasedYear: "release year",
   releasedMonth: "release month",
+  roomType: "room type",
 };
 
 // Exported so a caller building `values` from something other than

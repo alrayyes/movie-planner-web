@@ -1,6 +1,7 @@
 import type { LoggedViewing } from "../caldav/types";
 import { splitMultiValue } from "../omdb/multi-value";
 import { parseReleasedDate } from "../omdb/released-date";
+import { roomTypeKey } from "../room-type/room-type";
 
 // Extracted from CalendarOverview.svelte's own `currentlyDisplayed` filter
 // predicate (#667) so the WebMCP `search_viewings`/`export_viewings` tools
@@ -21,6 +22,7 @@ export interface ViewingFilters {
   rated?: string;
   releasedYear?: string;
   releasedMonth?: string;
+  roomType?: string;
 }
 
 export function filterViewings(
@@ -39,6 +41,7 @@ export function filterViewings(
   const ratedFilter = (filters.rated ?? "").trim().toLowerCase();
   const releasedYearFilter = (filters.releasedYear ?? "").trim();
   const releasedMonthFilter = (filters.releasedMonth ?? "").trim();
+  const roomTypeFilter = roomTypeKey(filters.roomType ?? "");
 
   return viewings.filter((v) => {
     if (titleFilter && !v.title.toLowerCase().includes(titleFilter)) return false;
@@ -74,6 +77,7 @@ export function filterViewings(
       )
     )
       return false;
+    if (roomTypeFilter && (!v.roomType || roomTypeKey(v.roomType) !== roomTypeFilter)) return false;
     if (ratedFilter && v.rated?.toLowerCase() !== ratedFilter) return false;
     if (releasedYearFilter || releasedMonthFilter) {
       const released = v.released ? parseReleasedDate(v.released) : null;

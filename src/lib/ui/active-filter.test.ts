@@ -23,6 +23,7 @@ describe("activeFilterLabel", () => {
     expect(activeFilterLabel({ movieCountry: "France" })).toBe("France (movie country)");
     expect(activeFilterLabel({ movieLanguage: "French" })).toBe("French (movie language)");
     expect(activeFilterLabel({ rated: "PG-13" })).toBe("PG-13 (rated)");
+    expect(activeFilterLabel({ roomType: "IMAX" })).toBe("IMAX (room type)");
     expect(activeFilterLabel({ releasedYear: "2021" })).toBe("2021 (release year)");
     expect(activeFilterLabel({ releasedMonth: "2021-10" })).toBe("2021-10 (release month)");
   });

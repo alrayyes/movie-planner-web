@@ -303,3 +303,45 @@ test.describe("room types offered afterwards", () => {
     expect(results.violations).toEqual([]);
   });
 });
+
+test.describe("room type on the overview", () => {
+  const viewings = [dune({ roomType: "imax" }), dune({ uid: "heat-uid", title: "Heat" })];
+
+  test("badges the row and filters by the type", async ({ page }) => {
+    await connect(page, viewings);
+    const row = (title: string) => page.getByRole("row").filter({ hasText: title });
+    await expect(row("Dune").getByText("IMAX").filter({ visible: true })).toHaveCount(1);
+    await expect(row("Heat").getByText("IMAX")).toHaveCount(0);
+
+    await page.getByText("Filters", { exact: true }).click();
+    await page.getByText("More filters").click();
+    const select = page.getByRole("combobox", { name: "Room type" });
+    await expect(select.getByRole("option")).toHaveText(["Any", "IMAX"]);
+    await select.selectOption("IMAX");
+    await page.getByRole("button", { name: "Filter", exact: true }).click();
+
+    await expect(row("Heat")).toHaveCount(0);
+    await expect(row("Dune")).toHaveCount(1);
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    expect(violations).toEqual([]);
+  });
+
+  test("badges the row at phone width", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await connect(page, viewings);
+    const dune = page.getByRole("row").filter({ hasText: "Dune" });
+    await expect(dune.getByText("IMAX").filter({ visible: true })).toHaveCount(1);
+  });
+
+  test("shows one spelling in the badges and the select a link fills", async ({ page }) => {
+    await connect(page, [
+      dune({ roomType: "laser ultra" }),
+      dune({ uid: "heat-uid", title: "Heat", roomType: "Laser Ultra" }),
+    ]);
+    await page.goto("/?roomType=LASER%20ULTRA");
+
+    await expect(page.getByRole("combobox", { name: "Room type" })).toHaveValue("Laser Ultra");
+    const badges = page.getByRole("row").getByText("Laser Ultra", { exact: true });
+    await expect(badges.filter({ visible: true })).toHaveCount(2);
+  });
+});
