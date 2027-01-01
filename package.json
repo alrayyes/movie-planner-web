@@ -48,7 +48,7 @@
     "@astrojs/starlight": "0.43.3",
     "@astrojs/svelte": "9.1.7",
     "@codecov/astro-plugin": "2.0.1",
-    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/inter": "6.0.0",
     "@tailwindcss/vite": "4.3.5",
     "astro": "7.5.2",
     "fuzzball": "2.2.6",
