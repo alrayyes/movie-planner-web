@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.37.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.36.0...movie-planner-web-v1.37.0) (2027-01-01)
+
+
+### Features
+
+* record a viewing's room type ([#1154](https://github.com/alrayyes/movie-planner-web/issues/1154)) ([58251d1](https://github.com/alrayyes/movie-planner-web/commit/58251d12744fbefebd2c8a9831a118daac5af8e6))
+
 ## [1.36.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.35.28...movie-planner-web-v1.36.0) (2027-01-01)
 
 
