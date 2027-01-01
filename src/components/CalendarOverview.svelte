@@ -141,6 +141,11 @@ const venueOptions = $derived.by(() => {
 });
 // biome-ignore lint/correctness/noUnusedVariables: read in the template below, which Biome does not parse for .svelte files
 const roomTypes = $derived(roomTypesInUse(allViewings.map((v) => v.roomType)));
+// A link or a stored filter may spell the type in other capitals than the
+// select's option, which would leave the select looking empty.
+$effect(() => {
+	if (roomTypeValue) roomTypeValue = roomTypeDisplay(roomTypeValue, roomTypes);
+});
 // #498: a venue's city, for the datalist suggestion's trimmed display
 // label only — matching/submission still key on the raw venue value in
 // venueOptions above. Same "whichever viewing happens to carry it"

@@ -332,4 +332,16 @@ test.describe("room type on the overview", () => {
     const dune = page.getByRole("row").filter({ hasText: "Dune" });
     await expect(dune.getByText("IMAX").filter({ visible: true })).toHaveCount(1);
   });
+
+  test("shows one spelling in the badges and the select a link fills", async ({ page }) => {
+    await connect(page, [
+      dune({ roomType: "laser ultra" }),
+      dune({ uid: "heat-uid", title: "Heat", roomType: "Laser Ultra" }),
+    ]);
+    await page.goto("/?roomType=LASER%20ULTRA");
+
+    await expect(page.getByRole("combobox", { name: "Room type" })).toHaveValue("Laser Ultra");
+    const badges = page.getByRole("row").getByText("Laser Ultra", { exact: true });
+    await expect(badges.filter({ visible: true })).toHaveCount(2);
+  });
 });
