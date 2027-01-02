@@ -57,6 +57,7 @@ test("the privacy page says the site is measured", async ({ page }) => {
   await page.goto("/privacy");
 
   await expect(page.getByRole("main")).toContainText("Cloudflare Web Analytics");
+  await expect(page.getByRole("main")).toContainText("largest image on the page");
   await expect(page.getByRole("main")).not.toContainText("analytics service of any kind");
 });
 
