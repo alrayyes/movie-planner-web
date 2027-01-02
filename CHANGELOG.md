@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.1](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.40.0...movie-planner-web-v1.40.1) (2027-01-02)
+
+
+### Bug Fixes
+
+* make web analytics a build setting ([#1184](https://github.com/alrayyes/movie-planner-web/issues/1184)) ([4fa8118](https://github.com/alrayyes/movie-planner-web/commit/4fa81189daff0c607c330e59f504d771ffd9294a))
+
 ## [1.40.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.39.0...movie-planner-web-v1.40.0) (2027-01-02)
 
 
