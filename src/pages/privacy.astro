@@ -48,13 +48,13 @@ const analytics = cloudflareAnalyticsEnabled(process.env);
     </p>
     {analytics && (
       <p>
-        This site uses
+        This site uses{" "}
         <a
           href="https://www.cloudflare.com/web-analytics/"
           class="text-indigo-600 underline dark:text-indigo-400"
         >
           Cloudflare Web Analytics
-        </a>
+        </a>{" "}
         to count page views and measure how fast pages load. Cloudflare, which
         also serves the site, adds a small script to each page. It reports which
         page was opened, without the query string where titles and names appear,
@@ -68,7 +68,7 @@ const analytics = cloudflareAnalyticsEnabled(process.env);
     <p>
       Two features call other services directly, without going through this
       site's own servers (it doesn't have any): searching for a venue's address
-      while logging or editing a viewing calls
+      while logging or editing a viewing calls{" "}
       <a
         href="https://nominatim.org/"
         class="text-indigo-600 underline dark:text-indigo-400"

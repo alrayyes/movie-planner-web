@@ -48,6 +48,7 @@ test("a build that didn't ask for analytics allows and claims none", async ({ pa
 
   await page.goto("/privacy");
   await expect(page.getByRole("main")).toContainText("analytics service of any kind");
+  await expect(page.getByRole("main")).toContainText("calls Nominatim");
   await expect(page.getByRole("main")).not.toContainText("Cloudflare Web Analytics");
 });
 
