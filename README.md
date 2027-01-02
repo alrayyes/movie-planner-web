@@ -202,6 +202,11 @@ policy into `dist/_headers`. Cloudflare reads that file. On another host, send
 the same headers yourself. The policy lets the app reach any HTTPS server, and
 runs only its own scripts.
 
+The site has no analytics unless you ask for it. If you serve it through
+Cloudflare with [Web Analytics](https://developers.cloudflare.com/web-analytics/)
+on, build with `CLOUDFLARE_WEB_ANALYTICS=true`. That lets Cloudflare's script
+run and says so on `/privacy`.
+
 ## Screenshots
 
 Every page except the four the footer links to (About, Disclaimer, Privacy,

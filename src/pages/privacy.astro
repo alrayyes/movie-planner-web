@@ -1,6 +1,9 @@
 ---
 // biome-ignore lint/correctness/noUnusedImports: used in the template below the frontmatter fence, which Biome does not parse for .astro files
 import Layout from "../layouts/Layout.astro";
+import { cloudflareAnalyticsEnabled } from "../lib/security/csp";
+
+const analytics = cloudflareAnalyticsEnabled(process.env);
 ---
 
 <Layout title="Privacy — Movie Planner">
@@ -39,30 +42,33 @@ import Layout from "../layouts/Layout.astro";
     <p>
       Every CalDAV and OMDb request this site makes goes directly from your
       browser to the servers you pointed it at — there's no proxy or relay in
-      between. Clearing your browser's site data for this origin removes
-      everything this site ever stored.
+      between{analytics ? "." : ", and no analytics service of any kind."}{" "}
+      Clearing your browser's site data for this origin removes everything this
+      site ever stored.
     </p>
-    <p>
-      This site uses
-      <a
-        href="https://www.cloudflare.com/web-analytics/"
-        class="text-indigo-600 underline dark:text-indigo-400"
-      >
-        Cloudflare Web Analytics
-      </a>
-      to count page views and measure how fast pages load. Cloudflare, which
-      also serves the site, adds a small script to each page. It reports which
-      page was opened, without the query string where titles and names appear,
-      the page you came from, your browser, operating system and device type,
-      your country, and load timings. It also sends the address of the largest
-      image on the page, such as a film poster or map tile, which can show which
-      film or area you were viewing. It uses no cookies or local storage and
-      doesn't fingerprint you, and it doesn't send your credentials.
-    </p>
+    {analytics && (
+      <p>
+        This site uses{" "}
+        <a
+          href="https://www.cloudflare.com/web-analytics/"
+          class="text-indigo-600 underline dark:text-indigo-400"
+        >
+          Cloudflare Web Analytics
+        </a>{" "}
+        to count page views and measure how fast pages load. Cloudflare, which
+        also serves the site, adds a small script to each page. It reports which
+        page was opened, without the query string where titles and names appear,
+        the page you came from, your browser, operating system and device type,
+        your country, and load timings. It also sends the address of the largest
+        image on the page, such as a film poster or map tile, which can show
+        which film or area you were viewing. It uses no cookies or local storage
+        and doesn't fingerprint you, and it doesn't send your credentials.
+      </p>
+    )}
     <p>
       Two features call other services directly, without going through this
       site's own servers (it doesn't have any): searching for a venue's address
-      while logging or editing a viewing calls
+      while logging or editing a viewing calls{" "}
       <a
         href="https://nominatim.org/"
         class="text-indigo-600 underline dark:text-indigo-400"

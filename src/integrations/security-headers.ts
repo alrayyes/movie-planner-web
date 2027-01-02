@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { AstroIntegration } from "astro";
 import {
+  cloudflareAnalyticsEnabled,
   contentSecurityPolicy,
   inlineScriptHashes,
   withSecurityHeaders,
@@ -22,7 +23,9 @@ export function securityHeaders(): AstroIntegration {
           files.filter((f) => f.endsWith(".html")).map((f) => readFile(join(root, f), "utf8")),
         );
         const headers = join(root, "_headers");
-        const policy = contentSecurityPolicy(inlineScriptHashes(pages));
+        const policy = contentSecurityPolicy(inlineScriptHashes(pages), {
+          cloudflareAnalytics: cloudflareAnalyticsEnabled(process.env),
+        });
         await writeFile(headers, withSecurityHeaders(await readFile(headers, "utf8"), policy));
       },
     },

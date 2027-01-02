@@ -24,6 +24,7 @@ which its client router doesn't support and which can't set `frame-ancestors`.
   from sending data out.
 - Inline styles stay allowed.
 - A script the host adds at the edge is blocked. The exception is Cloudflare's
-  Web Analytics beacon, which the owner chose to keep (#1180).
+  Web Analytics beacon, in a build with `CLOUDFLARE_WEB_ANALYTICS=true`
+  (#1180, #1183).
 
-Source: issues #1142 and #1180, and `src/lib/security/csp.ts`.
+Source: issues #1142, #1180 and #1183, and `src/lib/security/csp.ts`.

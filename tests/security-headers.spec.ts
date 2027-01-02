@@ -40,25 +40,16 @@ test("an injected third-party script is blocked", async ({ page }) => {
   expect(await page.evaluate(() => "injected" in window)).toBe(false);
 });
 
-test("the Cloudflare Web Analytics beacon runs", async ({ page }) => {
-  const violations = await recordViolations(page);
-  const beacon = "https://static.cloudflareinsights.com/beacon.min.js/v1";
-  await page.route(beacon, (route) =>
-    route.fulfill({ contentType: "text/javascript", body: "window.beaconRan = true;" }),
-  );
-  await page.goto("/");
-  await page.addScriptTag({ url: beacon });
+// The build under test doesn't set CLOUDFLARE_WEB_ANALYTICS, as a self-hosted one
+// wouldn't. What turning it on adds is unit tested in src/lib/security.
+test("a build that didn't ask for analytics allows and claims none", async ({ page, request }) => {
+  const policy = (await request.get("/")).headers()["content-security-policy"];
+  expect(policy).not.toContain("cloudflareinsights");
 
-  expect(await page.evaluate(() => "beaconRan" in window)).toBe(true);
-  expect(violations).toEqual([]);
-});
-
-test("the privacy page says the site is measured", async ({ page }) => {
   await page.goto("/privacy");
-
-  await expect(page.getByRole("main")).toContainText("Cloudflare Web Analytics");
-  await expect(page.getByRole("main")).toContainText("largest image on the page");
-  await expect(page.getByRole("main")).not.toContainText("analytics service of any kind");
+  await expect(page.getByRole("main")).toContainText("analytics service of any kind");
+  await expect(page.getByRole("main")).toContainText("calls Nominatim");
+  await expect(page.getByRole("main")).not.toContainText("Cloudflare Web Analytics");
 });
 
 test("the app's own inline scripts and the docs run without violations", async ({ page }) => {
