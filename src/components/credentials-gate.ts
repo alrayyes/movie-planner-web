@@ -102,7 +102,7 @@ function buildIntro(): HTMLDivElement {
   privacyLink.textContent = "privacy page";
   p2.append(
     "Your credentials are stored in this browser and sent only to the server " +
-      "you enter, with no proxy or analytics (",
+      "you enter, with no proxy in between (",
     privacyLink,
     "). No CalDAV server yet? See ",
     docsLink,
