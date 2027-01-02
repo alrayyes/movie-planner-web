@@ -46,8 +46,12 @@ describe("contentSecurityPolicy", () => {
       }),
   );
 
-  test("runs only this site's scripts and the hashed inline ones", () => {
-    expect(directives.get("script-src")).toEqual(["'self'", ALERT]);
+  test("runs this site's scripts, the analytics beacon and the hashed inline ones", () => {
+    expect(directives.get("script-src")).toEqual([
+      "'self'",
+      "https://static.cloudflareinsights.com",
+      ALERT,
+    ]);
     expect(directives.get("default-src")).toEqual(["'self'"]);
     expect(directives.get("object-src")).toEqual(["'none'"]);
     expect(directives.get("base-uri")).toEqual(["'self'"]);

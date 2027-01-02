@@ -19,6 +19,10 @@ export function inlineScriptHashes(pages: string[]): string[] {
   return [...hashes].sort();
 }
 
+// Cloudflare adds its Web Analytics beacon to every page it serves. The beacon
+// reports to this origin or cloudflareinsights.com, both within connect-src.
+const ANALYTICS = "https://static.cloudflareinsights.com";
+
 // The calendar server is whatever the visitor enters, so connect-src and
 // img-src allow any HTTPS host. Scripts are the part that stays closed.
 // Styles stay open to inline: the sheet is inlined and Leaflet positions by
@@ -26,7 +30,7 @@ export function inlineScriptHashes(pages: string[]): string[] {
 export function contentSecurityPolicy(scriptHashes: string[]): string {
   return [
     "default-src 'self'",
-    ["script-src 'self'", ...scriptHashes].join(" "),
+    ["script-src 'self'", ANALYTICS, ...scriptHashes].join(" "),
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' https: data: blob:",
     "font-src 'self' data:",

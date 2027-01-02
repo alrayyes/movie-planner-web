@@ -102,7 +102,8 @@ test.describe("first-load credentials capture", () => {
 
     const claim = page.getByText(/stored in this browser/);
     await expect(claim).toContainText("only to the server you enter");
-    await expect(claim).toContainText("no proxy or analytics");
+    await expect(claim).toContainText("with no proxy in between");
+    await expect(claim).not.toContainText("analytics");
     await expect(claim.getByRole("link", { name: "privacy page" })).toHaveAttribute(
       "href",
       "/privacy",

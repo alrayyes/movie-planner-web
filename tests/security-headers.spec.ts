@@ -40,6 +40,26 @@ test("an injected third-party script is blocked", async ({ page }) => {
   expect(await page.evaluate(() => "injected" in window)).toBe(false);
 });
 
+test("the Cloudflare Web Analytics beacon runs", async ({ page }) => {
+  const violations = await recordViolations(page);
+  const beacon = "https://static.cloudflareinsights.com/beacon.min.js/v1";
+  await page.route(beacon, (route) =>
+    route.fulfill({ contentType: "text/javascript", body: "window.beaconRan = true;" }),
+  );
+  await page.goto("/");
+  await page.addScriptTag({ url: beacon });
+
+  expect(await page.evaluate(() => "beaconRan" in window)).toBe(true);
+  expect(violations).toEqual([]);
+});
+
+test("the privacy page says the site is measured", async ({ page }) => {
+  await page.goto("/privacy");
+
+  await expect(page.getByRole("main")).toContainText("Cloudflare Web Analytics");
+  await expect(page.getByRole("main")).not.toContainText("analytics service of any kind");
+});
+
 test("the app's own inline scripts and the docs run without violations", async ({ page }) => {
   const violations = await recordViolations(page);
   await page.goto("/");

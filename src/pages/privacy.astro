@@ -38,9 +38,25 @@ import Layout from "../layouts/Layout.astro";
     </p>
     <p>
       Every CalDAV and OMDb request this site makes goes directly from your
-      browser to the servers you pointed it at — there's no proxy, relay, or
-      analytics service of any kind in between. Clearing your browser's site
-      data for this origin removes everything this site ever stored.
+      browser to the servers you pointed it at — there's no proxy or relay in
+      between. Clearing your browser's site data for this origin removes
+      everything this site ever stored.
+    </p>
+    <p>
+      This site uses
+      <a
+        href="https://www.cloudflare.com/web-analytics/"
+        class="text-indigo-600 underline dark:text-indigo-400"
+      >
+        Cloudflare Web Analytics
+      </a>
+      to count page views and measure how fast pages load. Cloudflare, which
+      also serves the site, adds a small script to each page. It reports which
+      page was opened, without the query string where titles and names appear,
+      the page you came from, your browser, operating system and device type,
+      your country, and load timings. It uses no cookies or local storage and
+      doesn't fingerprint you. Your credentials and calendar aren't part of what
+      it sends.
     </p>
     <p>
       Two features call other services directly, without going through this
