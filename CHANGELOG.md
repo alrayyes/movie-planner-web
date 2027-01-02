@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.40.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.39.0...movie-planner-web-v1.40.0) (2027-01-02)
+
+
+### Features
+
+* allow Cloudflare Web Analytics ([#1181](https://github.com/alrayyes/movie-planner-web/issues/1181)) ([ec385d4](https://github.com/alrayyes/movie-planner-web/commit/ec385d4caa6f9fb486a2a95c0d5f098e9541e078))
+
 ## [1.39.0](https://github.com/alrayyes/movie-planner-web/compare/movie-planner-web-v1.38.0...movie-planner-web-v1.39.0) (2027-01-01)
 
 
