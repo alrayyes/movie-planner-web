@@ -1,5 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { contentSecurityPolicy, inlineScriptHashes, withSecurityHeaders } from "./csp";
+import {
+  cloudflareAnalyticsEnabled,
+  contentSecurityPolicy,
+  inlineScriptHashes,
+  withSecurityHeaders,
+} from "./csp";
 
 // sha256 of "alert(1)".
 const ALERT = "'sha256-bhHHL3z2vDgxUt0W3dWQOrprscmda2Y5pLsLg4GF+pI='";
@@ -46,16 +51,17 @@ describe("contentSecurityPolicy", () => {
       }),
   );
 
-  test("runs this site's scripts, the analytics beacon and the hashed inline ones", () => {
-    expect(directives.get("script-src")).toEqual([
-      "'self'",
-      "https://static.cloudflareinsights.com",
-      ALERT,
-    ]);
+  test("runs only this site's scripts and the hashed inline ones", () => {
+    expect(directives.get("script-src")).toEqual(["'self'", ALERT]);
     expect(directives.get("default-src")).toEqual(["'self'"]);
     expect(directives.get("object-src")).toEqual(["'none'"]);
     expect(directives.get("base-uri")).toEqual(["'self'"]);
     expect(directives.get("form-action")).toEqual(["'self'"]);
+  });
+
+  test("also runs Cloudflare's beacon where the build asks for analytics", () => {
+    const policy = contentSecurityPolicy([ALERT], { cloudflareAnalytics: true });
+    expect(policy).toContain(`script-src 'self' https://static.cloudflareinsights.com ${ALERT};`);
   });
 
   test("refuses to be framed", () => {
@@ -77,6 +83,15 @@ describe("contentSecurityPolicy", () => {
       "https://www.youtube-nocookie.com",
       "https://www.youtube.com",
     ]);
+  });
+});
+
+describe("cloudflareAnalyticsEnabled", () => {
+  test("is off unless the variable is exactly true", () => {
+    expect(cloudflareAnalyticsEnabled({})).toBe(false);
+    expect(cloudflareAnalyticsEnabled({ CLOUDFLARE_WEB_ANALYTICS: "" })).toBe(false);
+    expect(cloudflareAnalyticsEnabled({ CLOUDFLARE_WEB_ANALYTICS: "false" })).toBe(false);
+    expect(cloudflareAnalyticsEnabled({ CLOUDFLARE_WEB_ANALYTICS: "true" })).toBe(true);
   });
 });
 
